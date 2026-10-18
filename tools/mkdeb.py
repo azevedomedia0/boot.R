@@ -7,7 +7,7 @@ import gzip, hashlib, io, os, sys, tarfile, time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PK = f"{ROOT}/packaging"
-VERSION = "1.0.0"
+VERSION = "1.3.0"
 MAINTAINER = "Steven Azevedo <steven@azevedomedia.com>"
 NOW = int(os.environ.get("SOURCE_DATE_EPOCH", time.time()))
 efi_path, out = sys.argv[1], sys.argv[2]
@@ -17,9 +17,12 @@ def gz(b): return gzip.compress(b, 9, mtime=0)
 
 CHANGELOG = f"""boot-r ({VERSION}) unstable; urgency=low
 
-  * Initial release.
+  * Mouse and trackpad support, including Synaptics I2C trackpads.
+  * Scroll bar in Settings; sharper text and distro logos on high-DPI screens.
+  * Booting a system no longer shows the splash screen first.
+  * Pop!_OS and other EFI-stub kernels boot with their command line and initramfs.
 
- -- {MAINTAINER}  Tue, 13 Oct 2026 23:40:00 +0000
+ -- {MAINTAINER}  Sun, 18 Oct 2026 12:00:00 +0000
 """.encode()
 
 files = {  # path in package -> (mode, content)
