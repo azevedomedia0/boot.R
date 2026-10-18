@@ -1,0 +1,24 @@
+Source: boot-r
+Section: admin
+Priority: optional
+Maintainer: Steven Azevedo <steven@azevedomedia.com>
+Build-Depends: debhelper-compat (= 13),
+               gcc-mingw-w64-x86-64
+Standards-Version: 4.7.0
+Homepage: https://github.com/azevedomedia0/boot.R
+Vcs-Git: https://github.com/azevedomedia0/boot.R.git
+Vcs-Browser: https://github.com/azevedomedia0/boot.R
+Rules-Requires-Root: no
+
+Package: boot-r
+Architecture: amd64
+Depends: ${misc:Depends}, efibootmgr
+Description: graphical UEFI boot manager
+ boot.R is a small boot manager for UEFI computers. It scans your drives for
+ installed operating systems, shows them as large tiles that you pick with the
+ arrow keys, and starts the one you choose. It supports a default system, an
+ auto-boot countdown, and renaming, hiding and reordering entries.
+ .
+ Installing this package copies the files into place only. Run
+ "sudo boot-r-install" to add boot.R to the EFI System Partition as the first
+ boot entry. It is unsigned, so Secure Boot must be off.
