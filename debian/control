@@ -4,7 +4,7 @@ Priority: optional
 Maintainer: Steven Azevedo <steven@azevedomedia.com>
 Build-Depends: debhelper-compat (= 13),
                gcc-mingw-w64-x86-64
-Standards-Version: 4.7.0
+Standards-Version: 4.6.2
 Homepage: https://github.com/azevedomedia0/boot.R
 Vcs-Git: https://github.com/azevedomedia0/boot.R.git
 Vcs-Browser: https://github.com/azevedomedia0/boot.R

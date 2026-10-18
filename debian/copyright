@@ -6,7 +6,12 @@ Files: *
 Copyright: 2026 Steven Azevedo
 License: GPL-3+
 
-Files: usr/share/boot-r/bootR.efi
+Files: packaging/io.bootr.BootR.metainfo.xml
+Copyright: 2026 Steven Azevedo
+License: CC0-1.0
+ Released under CC0-1.0: https://creativecommons.org/publicdomain/zero/1.0/legalcode
+
+Files: debian/*
 Copyright: 2026 Steven Azevedo
  Brand logos: Simple Icons contributors (https://simpleicons.org). The logos remain trademarks
  of their respective owners and are shown only to identify the operating systems they belong to.
