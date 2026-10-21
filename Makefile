@@ -40,7 +40,7 @@ bootR.img: bootR.efi tools/mkimage.py
 image: bootR.img
 
 # Debian package, for apt / software centres. Built without dpkg, so it works on macOS too.
-DEB := boot-r_1.3.0_amd64.deb
+DEB := boot-r_1.4.0_amd64.deb
 $(DEB): bootR.efi tools/mkdeb.py $(wildcard packaging/*) $(wildcard assets/icons/*)
 	python3 tools/mkdeb.py bootR.efi $@
 
@@ -52,7 +52,7 @@ flatpak:
 
 # Fake ESP in ./esp whose "systems" are copies of the menu itself.
 esp: bootR.efi
-	rm -rf esp && mkdir -p esp/EFI/BOOT esp/EFI/ubuntu esp/EFI/Microsoft/Boot esp/EFI/debian esp/EFI/fedora esp/EFI/freebsd esp/EFI/Pop_OS-demo
+	rm -rf esp && mkdir -p esp/EFI/BOOT esp/EFI/ubuntu esp/EFI/Microsoft/Boot esp/EFI/debian esp/EFI/fedora esp/EFI/freebsd esp/EFI/Pop_OS-demo esp/EFI/bazzite esp/EFI/bazzite-b
 	cp bootR.efi esp/EFI/BOOT/BOOTX64.EFI
 	cp bootR.efi esp/EFI/ubuntu/shimx64.efi
 	cp bootR.efi esp/EFI/Microsoft/Boot/bootmgfw.efi
@@ -60,6 +60,8 @@ esp: bootR.efi
 	cp bootR.efi esp/EFI/fedora/shimx64.efi
 	cp bootR.efi esp/EFI/freebsd/loader.efi
 	cp bootR.efi esp/EFI/Pop_OS-demo/systemd-bootx64.efi
+	cp bootR.efi esp/EFI/bazzite/shimx64.efi
+	cp bootR.efi esp/EFI/bazzite-b/shimx64.efi
 
 demo: esp
 	$(QEMU) -m 512 -bios $(OVMF) -drive file=fat:rw:esp,format=raw -device VGA -display cocoa 2>/dev/null || \

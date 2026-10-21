@@ -70,6 +70,7 @@ The boot.R icon (`assets/boot.R.png`) is embedded two ways: as a pixel array in 
 - **Tested in QEMU + OVMF only:** the menu, boot handoff, settings (timer, hide hints, rename, hide, reorder, default system), persistence across reboots, and the USB image. Real firmware is unproven.
 - Logos: Ubuntu (plus Kubuntu, Xubuntu, Lubuntu, Ubuntu MATE, Budgie, Studio, Cinnamon, Edubuntu), Windows, macOS, Debian, Pop!_OS, Fedora, Linux Mint, Arch, Manjaro, openSUSE, Zorin, Deepin, elementary, EndeavourOS, Raspberry Pi OS, KDE neon, MX Linux, Vanilla OS, NixOS, FreeBSD, Red Hat, Garuda, Bazzite, Android x86, Solus, CachyOS, Rocky, Gentoo, Void, Kali, ParrotOS, Alpine, Slackware. Flavours are matched by their \`\EFI\` folder name; most install under \`\EFI\ubuntu\`, so they show as Ubuntu. macOS shows up via OpenCore (\`\EFI\OC\`) or a readable \`\System\Library\CoreServices\boot.efi\`.
 - Detected systems: other `\EFI\<dir>` loaders show with a disk icon. A volume with only a fallback `BOOTX64.EFI` shows as "Boot disk".
+- Immutable Linux operating systems (e.g. Bazzite, SteamOS): Slot B / Slot 2 options are automatically hidden from the main bootloader menu by default. They are listed in Settings ("Edit operating systems") where users can toggle the eye icon to make them visible on the main menu whenever needed.
 - Names are the distro folder name, not the version (Ubuntu, not Ubuntu 24.04). Rename in Settings.
 - ASCII text only, x86_64 only, no mouse. Max resolution used is 2560x1440.
 - Secure Boot: the app is unsigned.

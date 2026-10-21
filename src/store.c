@@ -64,6 +64,28 @@ static int exists(EFI_FILE_HANDLE root, CHAR16 *path) {
   return 1;
 }
 
+int is_slot_b_name(const char *s) {
+  INTN len = slen(s);
+  if (has(s, "slotb") || has(s, "slot-b") || has(s, "slot_b") || has(s, "slot b")) return 1;
+  if (has(s, "slot2") || has(s, "slot-2") || has(s, "slot_2") || has(s, "slot 2")) return 1;
+  if (has(s, "Slot B") || has(s, "Slot 2") || has(s, "SlotB") || has(s, "Slot2")) return 1;
+  if (has(s, "fallback") || has(s, "rollback") || has(s, "backup")) return 1;
+  if (len >= 2) {
+    char p = s[len - 2], c = s[len - 1];
+    if ((p == '-' || p == '_' || p == ' ') && (c == 'b' || c == 'B' || c == '2')) return 1;
+  }
+  return 0;
+}
+
+static void make_slot_label(char *out, const char *base, INTN out_sz) {
+  INTN i = 0, j = 0;
+  while (base[i] && j < out_sz - 11) out[j++] = base[i++];
+  const char *suffix = " (Slot B)";
+  i = 0;
+  while (suffix[i] && j < out_sz - 1) out[j++] = suffix[i++];
+  out[j] = 0;
+}
+
 static const struct { const char *n, *label; INTN icon; } dtab[] = {
   {"kubuntu","Kubuntu",16},{"xubuntu","Xubuntu",17},{"lubuntu","Lubuntu",18},{"ubuntu-mate","Ubuntu MATE",19},
   {"ubuntumate","Ubuntu MATE",19},{"budgie","Ubuntu Budgie",20},{"ubuntu-studio","Ubuntu Studio",21},
@@ -75,7 +97,9 @@ static const struct { const char *n, *label; INTN icon; } dtab[] = {
   {"neon","KDE neon",15},{"apple","macOS",4},{"macos","macOS",4},{"opencore","macOS",4},
   {"mx-linux","MX Linux",24},{"mxlinux","MX Linux",24},{"vanilla","Vanilla OS",25},{"nixos","NixOS",26},{"mx","MX Linux",24},
   {"freebsd","FreeBSD",27},{"redhat","Red Hat",28},{"rhel","Red Hat",28},
-  {"garuda","Garuda Linux",29},{"bazzite","Bazzite",30},{"android","Android x86",31},{"solus","Solus",32},
+  {"garuda","Garuda Linux",29},{"bazzite","Bazzite",30},{"steamos","SteamOS",-1},
+  {"silverblue","Silverblue",5},{"kinoite","Kinoite",5},
+  {"android","Android x86",31},{"solus","Solus",32},
   {"cachy","CachyOS",33},{"rocky","Rocky Linux",34},{"gentoo","Gentoo",35},{"void","Void Linux",36},{"kali","Kali Linux",37},
   {"parrot","ParrotOS",38},{"alpine","Alpine Linux",39},{"slackware","Slackware",40}
 };
@@ -85,13 +109,29 @@ static const char *skip_efi[] = { "mmx64.efi", "fbx64.efi", "fwupx64.efi", "fwup
 
 static void classify(const char *low, const char *raw, char *key, const char **label, INTN *icon) {
   INTN q;
+  int is_slot = is_slot_b_name(low);
   *label = raw; *icon = -1;
   scpy(key, low, 24);
   if (low[0] == 'p' && low[1] == 'o' && low[2] == 'p') { *label = "Pop!_OS"; *icon = 3; scpy(key, "pop", 24); }
   else if (seq(low, "oc")) { *label = "macOS"; *icon = 4; scpy(key, "macos", 24); }
-  else
-    for (q = 0; q < (INTN)(sizeof(dtab) / sizeof(dtab[0])); q++)
-      if (has(low, dtab[q].n)) { *label = dtab[q].label; *icon = dtab[q].icon; scpy(key, dtab[q].n, 24); break; }
+  else {
+    for (q = 0; q < (INTN)(sizeof(dtab) / sizeof(dtab[0])); q++) {
+      if (has(low, dtab[q].n)) {
+        *label = dtab[q].label;
+        *icon = dtab[q].icon;
+        if (!is_slot) scpy(key, dtab[q].n, 24);
+        else {
+          static char slot_lbl[MAXE][32];
+          static INTN s_idx = 0;
+          char *sl = slot_lbl[s_idx % MAXE];
+          s_idx++;
+          make_slot_label(sl, dtab[q].label, 32);
+          *label = sl;
+        }
+        break;
+      }
+    }
+  }
 }
 
 /* A bare EFI-stub kernel has no boot loader to hand it a command line, so without one it starts with no
@@ -262,9 +302,19 @@ void settings_sync(void) {
   for (i = 0; i < nents; i++) {
     int f = 0;
     for (j = 0; j < cfg.n; j++) if (seq(cfg.e[j].key, ents[i].key)) { f = 1; break; }
-    if (!f && cfg.n < MAXE) { scpy(cfg.e[cfg.n].key, ents[i].key, 24); cfg.e[cfg.n].name[0] = 0; cfg.e[cfg.n].hidden = 0; cfg.n++; }
+    if (!f && cfg.n < MAXE) {
+      scpy(cfg.e[cfg.n].key, ents[i].key, 24);
+      cfg.e[cfg.n].name[0] = 0;
+      cfg.e[cfg.n].hidden = (is_slot_b_name(ents[i].key) || is_slot_b_name(ents[i].label)) ? 1 : 0;
+      cfg.n++;
+    }
   }
-  if (!cfg.def[0] && cfg.n) scpy(cfg.def, cfg.e[0].key, 24);
+  if (!cfg.def[0] && cfg.n) {
+    for (j = 0; j < cfg.n; j++) {
+      if (!cfg.e[j].hidden) { scpy(cfg.def, cfg.e[j].key, 24); break; }
+    }
+    if (!cfg.def[0]) scpy(cfg.def, cfg.e[0].key, 24);
+  }
 }
 
 INTN build_view(VRow *all) {

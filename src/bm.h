@@ -40,6 +40,7 @@ void settings_sync(void);
 void scan_all(EFI_HANDLE image);
 INTN build_view(VRow *all);
 const char *disp_name(VRow v);
+int is_slot_b_name(const char *s);
 
 extern INTN SW, SH;
 EFI_STATUS gfx_init(void);
