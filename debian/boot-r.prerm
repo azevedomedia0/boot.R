@@ -1,0 +1,8 @@
+#!/bin/sh
+set -e
+# Removing the package also removes the boot entry and the copy on the EFI partition.
+if [ "$1" = remove ] && command -v boot-r-install >/dev/null && [ -d /sys/firmware/efi ]; then
+  boot-r-install --uninstall || true
+fi
+#DEBHELPER#
+exit 0

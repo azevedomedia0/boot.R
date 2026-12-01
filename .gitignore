@@ -1,0 +1,15 @@
+# Build outputs: these go in the release, not the repository
+*.o
+*.efi
+*.img
+*.deb
+*.flatpak
+*.zip
+*.sha256
+dist/
+esp/
+build-flatpak/
+.flatpak-builder/
+debian/.debhelper/
+debian/boot-r/
+.DS_Store
