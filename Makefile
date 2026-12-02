@@ -67,8 +67,13 @@ demo: esp
 	$(QEMU) -m 512 -bios $(OVMF) -drive file=fat:rw:esp,format=raw -device VGA -display cocoa 2>/dev/null || \
 	$(QEMU) -m 512 -bios $(OVMF) -drive file=fat:rw:esp,format=raw -device VGA
 
+# clean removes build output only. The packages (boot-r_*.deb, *.flatpak, release zips) are kept;
+# distclean removes them too, so they are never deleted by accident.
 clean:
 	rm -f src/*.o assets/*.o bootR.efi
-	rm -rf esp dist bootR.img boot-r_*.deb build-flatpak .flatpak-builder
+	rm -rf esp dist bootR.img build-flatpak .flatpak-builder
 
-.PHONY: all dist image deb flatpak esp demo clean
+distclean: clean
+	rm -f boot-r_*.deb bootR-*-uefi.zip SHA256SUMS
+
+.PHONY: all dist image deb flatpak esp demo clean distclean
