@@ -179,7 +179,8 @@ static int conf_opts(char *txt, const char *want, char *out, INTN omax) {
       char low[160]; INTN i = 0;
       for (; v[i] && i < 159; i++) { char c = v[i]; low[i] = (c == '\\') ? '/' : (c >= 'A' && c <= 'Z') ? c + 32 : c; }
       low[i] = 0;
-      if (has(low, want)) match = 1;
+      /* Exact path, not a substring: /vmlinuz-linux must not pick up the entry for /vmlinuz-linux-lts. */
+      if (seq(low, want)) match = 1;
     } else if (seq(kw, "initrd")) {
       if (ini[0]) sapp(ini, 200, " ", 0);
       sapp(ini, 200, "initrd=", 0); sapp(ini, 200, v, 1);
