@@ -49,7 +49,7 @@ Copies the app to `<ESP>/EFI/bootR/` and adds it as the first boot entry, labell
 - Left / Right: select a system. Enter: boot it. R: rescan.
 - Up from the tiles: focus Rescan or Settings (Left/Right to switch, Enter to activate, Down to return).
 - Any key cancels the auto-boot countdown.
-- Settings: Default system, auto-boot timer, hide hints and Theme (Classic, Mist, Carbon), then the system list. Up/Down move between rows, Left/Right change a value, Enter activates. Esc or the back button leaves. In "Edit operating systems": pencil renames (type, Enter saves, Esc cancels), eye hides, arrows reorder.
+- Settings: Default system, auto-boot timer, hide hints and Theme (Classic, Mist, Sandstorm), then the system list. Up/Down move between rows, Left/Right change a value, Enter activates. Esc or the back button leaves. In "Edit operating systems": pencil renames (type, Enter saves, Esc cancels), eye hides, arrows reorder.
 
 ## How it maps to rEFInd
 | Piece | here | rEFInd |
