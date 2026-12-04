@@ -8,7 +8,7 @@
 #define MAXE 24
 #define OPTS_MAX 480
 /* Colours come from the active theme (see themes[] in gfx.c). A colour's top byte is an alpha: 0 means opaque. */
-enum { L_PANEL, L_MIST, L_CARBON };       /* main-menu layouts */
+enum { L_PANEL, L_MIST, L_SANDSTORM };       /* main-menu layouts */
 enum { BG_FLAT, BG_PHOTO, BG_METAL, BG_SAND };  /* background painters */
 #define BG_IW 2560                         /* the Classic backdrop photo, see bgimg.c */
 #define BG_IH 1463

@@ -61,7 +61,8 @@ static void draw_menu_classic(INTN focus, INTN sel, INTN cd, VRow *all, INTN *vi
   gfx_noclip();
   hit_reset();
   paint_bg();
-  fill_rrect(px, py, pw, ph, U(28), C_PANEL);
+  /* About 78% opaque, so the backdrop photo shows through the panel. */
+  fill_rrect(px, py, pw, ph, U(28), (C_PANEL & 0xffffffu) | (0xc8u << 24));
   draw_text(&font_big, px + U(34), hy + (U(42) - font_big.ch * sc / 10) / 2, "Select Operating System", C_TXT, sc);
   bx = px + pw - U(28) - U(42);
   hit_add(bx, hy, U(42), U(42), H_SETTINGS, 0, 0);
@@ -95,7 +96,7 @@ static void draw_menu_classic(INTN focus, INTN sel, INTN cd, VRow *all, INTN *vi
   }
   fy = py + ph + U(18);   /* the countdown pill sits just below the panel */
   if (!cfg.hide_hints) {
-    /* Same two hint lines, centred at the bottom of the screen, as the Mist and Carbon layouts. */
+    /* Same two hint lines, centred at the bottom of the screen, as the Mist and Sandstorm layouts. */
     const char *l1 = "Use arrow keys to move cursor; Enter to boot;";
     const char *l2 = "Up for rescan and settings; R to rescan";
     INTN lh = font_small.ch * sc / 10 + U(6);
@@ -116,12 +117,12 @@ static void draw_menu_classic(INTN focus, INTN sel, INTN cd, VRow *all, INTN *vi
 }
 
 
-/* Screens up to 1024 pixels wide get smaller tiles in Mist and Carbon, so a full row of systems fits without clipping. */
+/* Screens up to 1024 pixels wide get smaller tiles in Mist and Sandstorm, so a full row of systems fits without clipping. */
 static int narrow_screen(void) { return SW <= 1024; }
-/* At 2560x1440 the Mist and Carbon rows show exactly seven tiles. */
+/* At 2560x1440 the Mist and Sandstorm rows show exactly seven tiles. */
 static int seven_up(void) { return SW == 2560 && SH == 1440; }
 
-/* Shared by the Mist and Carbon layouts. */
+/* Shared by the Mist and Sandstorm layouts. */
 static INTN row_x0(INTN n, INTN cell, INTN pitch, INTN vx, INTN vw, INTN sel) {
   INTN total = (n - 1) * pitch + cell;
   if (total <= vw) return vx + (vw - total) / 2;
@@ -130,7 +131,7 @@ static INTN row_x0(INTN n, INTN cell, INTN pitch, INTN vx, INTN vw, INTN sel) {
   { INTN o = sel * pitch + cell / 2 - vw / 2; if (o < 0) o = 0; if (o > total - vw) o = total - vw; return vx - o; }
 }
 
-/* An entry's logo as a single-colour glyph. Mist draws everything white; Carbon keeps each logo's own colour,
+/* An entry's logo as a single-colour glyph. Mist draws everything white; Sandstorm keeps each logo's own colour,
  * lifting the near-black ones (macOS, Kali) so they show on charcoal. */
 static void glyph(INTN ent, INTN x, INTN y, INTN size, int mono) {
   INTN ic = ents[ent].icon;
@@ -152,8 +153,8 @@ static void countdown_text(char *t, const char *pre, VRow v, INTN cd) {
 
 /* Mist: white glyphs floating on the metallic backdrop, the chosen one on a soft glass square, its name below. */
 static void draw_menu_mist(INTN focus, INTN sel, INTN cd, VRow *all, INTN *vis, INTN nv) {
-  /* From 1600 pixels wide the Mist tiles are larger; narrower screens keep the sizes that fit a full row. */
-  int big = SW >= 1600 && !seven_up();
+  /* From 1280 pixels wide the Mist tiles are larger; screens up to 1024 keep the narrow sizes. */
+  int big = SW >= 1280 && !seven_up();
   INTN cell = narrow_screen() ? U(88) : seven_up() ? U(134) : big ? U(128) : U(100);
   INTN pitch = narrow_screen() ? U(100) : seven_up() ? U(156) : big ? U(148) : U(116);
   INTN isz = narrow_screen() ? U(56) : seven_up() ? U(86) : big ? U(82) : U(64), bs = U(44), m = U(40);
@@ -209,15 +210,15 @@ static void draw_menu_mist(INTN focus, INTN sel, INTN cd, VRow *all, INTN *vis, 
   gfx_flush();
 }
 
-/* One of Carbon's round outlined buttons. */
+/* One of Sandstorm's round outlined buttons. */
 static void obtn(INTN x, INTN y, INTN d, int ic, int on) {
   if (on) fill_rrect(x, y, d, d, d / 2, C_BTN);
   stroke_rrect(x, y, d, d, d / 2, on ? U(3) : U(2), on ? C_TXT : C_DIM);
   draw_mask(ic, x + (d - U(20)) / 2, y + (d - U(20)) / 2, U(20), on ? C_TXT : C_DIM);
 }
 
-/* Carbon: flat charcoal, a grey square behind the chosen system, round buttons and a caption underneath. */
-static void draw_menu_carbon(INTN focus, INTN sel, INTN cd, VRow *all, INTN *vis, INTN nv) {
+/* Sandstorm: flat charcoal, a grey square behind the chosen system, round buttons and a caption underneath. */
+static void draw_menu_sandstorm(INTN focus, INTN sel, INTN cd, VRow *all, INTN *vis, INTN nv) {
   INTN cell = narrow_screen() ? U(90) : seven_up() ? U(140) : U(132);
   INTN pitch = narrow_screen() ? U(106) : seven_up() ? U(156) : U(148);
   INTN isz = narrow_screen() ? U(60) : seven_up() ? U(94) : U(88), bd = U(40), bg_ = U(20), cap = font_small.ch * sc / 10;
@@ -272,7 +273,7 @@ static void draw_menu_carbon(INTN focus, INTN sel, INTN cd, VRow *all, INTN *vis
 
 static void draw_menu(INTN focus, INTN sel, INTN cd, VRow *all, INTN *vis, INTN nv) {
   if (ct->layout == L_MIST) draw_menu_mist(focus, sel, cd, all, vis, nv);
-  else if (ct->layout == L_CARBON) draw_menu_carbon(focus, sel, cd, all, vis, nv);
+  else if (ct->layout == L_SANDSTORM) draw_menu_sandstorm(focus, sel, cd, all, vis, nv);
   else draw_menu_classic(focus, sel, cd, all, vis, nv);
 }
 

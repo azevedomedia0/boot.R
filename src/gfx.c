@@ -283,7 +283,7 @@ const Theme themes[NTHEMES] = {
     0x4a5560, 0xc0ccd4, 0x141a1f, 0x7d8890, 0x6b757d, 0x3a434b, L_MIST, BG_METAL },
   /* Sandstorm: a dark sand-dune photo, a grey selection square, and outlined round buttons underneath. */
   { "Sandstorm", 0x1e1e1e, 0x2b2b2b, 0x363636, 0x424242, 0xd2d2d2, 0xf0f0f0, 0x1e1e1e, 0xa0a0a0,
-    0x4a4a4a, 0x808080, 0x232323, 0x808080, 0x707070, 0x404040, L_CARBON, BG_SAND },
+    0x4a4a4a, 0x808080, 0x232323, 0x808080, 0x707070, 0x404040, L_SANDSTORM, BG_SAND },
 };
 const Theme *ct = &themes[0];
 void theme_set(UINT32 i) { ct = &themes[i < NTHEMES ? i : 0]; }
