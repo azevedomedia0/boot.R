@@ -22,15 +22,36 @@ EFI_STATUS gfx_init(void) {
   s = uefi_call_wrapper(BS->LocateProtocol, 3, &g, NULL, (void **)&gop);
   if (EFI_ERROR(s)) return s;
   best = gop->Mode->Mode;
-  for (i = 0; i < gop->Mode->MaxMode; i++) {
-    UINTN sz; EFI_GRAPHICS_OUTPUT_MODE_INFORMATION *inf;
-    UINT32 w, h;
-    if (EFI_ERROR(uefi_call_wrapper(gop->QueryMode, 4, gop, i, &sz, &inf))) continue;
-    w = inf->HorizontalResolution; h = inf->VerticalResolution;
-    FreePool(inf);
-    if ((UINT64)w * h > (UINT64)bw * bh) { bw = w; bh = h; best = i; }
+  {
+#if defined(FORCE_W) && defined(FORCE_H)
+    /* Test builds ask for an exact size. OVMF often has 1360x768 instead of 1366x768; pick the nearest
+     * mode. Prefer widths divisible by 32: QEMU's VGA screendump shears on 1360x768 even when pitch==width. */
+    INTN best_d = 0x7fffffff;
+#endif
+    for (i = 0; i < gop->Mode->MaxMode; i++) {
+      UINTN sz; EFI_GRAPHICS_OUTPUT_MODE_INFORMATION *inf;
+      UINT32 w, h, pitch;
+      if (EFI_ERROR(uefi_call_wrapper(gop->QueryMode, 4, gop, i, &sz, &inf))) continue;
+      w = inf->HorizontalResolution; h = inf->VerticalResolution; pitch = inf->PixelsPerScanLine;
+      FreePool(inf);
+#if defined(FORCE_W) && defined(FORCE_H)
+      {
+        INTN dw = (INTN)w - (INTN)FORCE_W, dh = (INTN)h - (INTN)FORCE_H, d;
+        if (dw < 0) dw = -dw;
+        if (dh < 0) dh = -dh;
+        d = dw * 2 + dh;                       /* prefer matching width a bit more than height */
+        if (w % 32) d += 200;                  /* avoid QEMU screendump shear on widths like 1360 */
+        if (pitch != w) d += 20;               /* prefer a packed scanline */
+        if (d < best_d) { best_d = d; bw = w; bh = h; best = i; }
+      }
+#else
+      (void)pitch;
+      if ((UINT64)w * h > (UINT64)bw * bh) { bw = w; bh = h; best = i; }
+#endif
+    }
   }
-  if (bw && best != gop->Mode->Mode) uefi_call_wrapper(gop->SetMode, 2, gop, best);
+  if (bw && bh && best != gop->Mode->Mode) uefi_call_wrapper(gop->SetMode, 2, gop, best);
+  /* Always trust the mode the firmware actually set; never invent a resolution. */
   SW = gop->Mode->Info->HorizontalResolution;
   SH = gop->Mode->Info->VerticalResolution;
   bb = AllocatePool((UINTN)SW * (UINTN)SH * 4);
@@ -275,15 +296,15 @@ void draw_icon(INTN x, INTN y, INTN size) { draw_image(icon_bootr, 128, x, y, si
 
 /* ---------- themes ---------- */
 const Theme themes[NTHEMES] = {
-  /* Classic: the original panel layout, over a black and silver marbled stone photo; its panels and accents are tuned to that charcoal. */
-  { "Classic", 0x121315, 0x2b2e34, 0x363a41, 0x3e434b, 0x5f7f9c, 0xf2f2f3, 0x23262b, 0xb4b6ba,
-    0x4b5058, 0x6d8aa5, 0x262930, 0x8d9196, 0x7d8186, 0x4c4e53, L_PANEL, BG_PHOTO },
-  /* Mist: plain white glyphs floating over a black metallic waves photo. */
+  /* Classic: black/silver marble — cool charcoal panels, accent from the blue-grey stone veins. */
+  { "Classic", 0x0e1014, 0x1c1f26, 0x2c3139, 0x363b44, 0x7a90a8, 0xf1f3f5, 0x1a1d22, 0xa7adb6,
+    0x424851, 0x8aa0b6, 0x15181e, 0x858b94, 0x6f757e, 0x3a3f47, L_PANEL, BG_PHOTO },
+  /* Mist: plain white glyphs floating over a dark water-and-spray photo. */
   { "Mist", 0x0b0d10, 0x1c2228, 0x2a323a, 0x36404a, 0xe8eef2, 0xf5f7f8, 0x1b2026, 0xaab4bb,
     0x4a5560, 0xc0ccd4, 0x141a1f, 0x7d8890, 0x6b757d, 0x3a434b, L_MIST, BG_METAL },
-  /* Sandstorm: a dark sand-dune photo, a grey selection square, and outlined round buttons underneath. */
-  { "Sandstorm", 0x1e1e1e, 0x2b2b2b, 0x363636, 0x424242, 0xd2d2d2, 0xf0f0f0, 0x1e1e1e, 0xa0a0a0,
-    0x4a4a4a, 0x808080, 0x232323, 0x808080, 0x707070, 0x404040, L_SANDSTORM, BG_SAND },
+  /* Sandstorm: monochrome dune photo — deeper cool charcoal so ridge greys stay readable behind UI. */
+  { "Sandstorm", 0x090a0c, 0x141619, 0x22262b, 0x2e3339, 0xb0b6bc, 0xf0f1f2, 0x101214, 0x9a9fa5,
+    0x353a40, 0x7a828a, 0x121417, 0x7c8288, 0x686e74, 0x262a2f, L_SANDSTORM, BG_SAND },
 };
 const Theme *ct = &themes[0];
 void theme_set(UINT32 i) { ct = &themes[i < NTHEMES ? i : 0]; }

@@ -13,8 +13,8 @@ enum { BG_FLAT, BG_PHOTO, BG_METAL, BG_SAND };  /* background painters */
 #define BG_IW 2560                         /* the Classic backdrop photo, see bgimg.c */
 #define BG_IH 1463
 extern const UINT8 bg_img[BG_IW * BG_IH * 3];
-#define BG_MW 2560                         /* the Mist backdrop photo, see bgmetal.c */
-#define BG_MH 1463
+#define BG_MW 1920                         /* the Mist backdrop photo, see bgmetal.c */
+#define BG_MH 1277
 extern const UINT8 bg_metal[BG_MW * BG_MH * 3];
 #define BG_ST_W 2560                       /* the Sandstorm backdrop photo, see bgsand.c */
 #define BG_ST_H 1191
