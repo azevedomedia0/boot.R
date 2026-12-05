@@ -4,16 +4,16 @@
 # Builds bootR.efi with clang + lld-link (the Flatpak SDK has no mingw). Run from the repository root.
 set -eu
 # Same freestanding flags as the Makefile. Backdrop files are raw photo arrays, so they are
-# compiled at -O0: optimising hundreds of thousands of integer initialisers does not change the bytes.
+# compiled at -O0 (as are the generated logo and large-font tables): optimising hundreds of thousands of integer initialisers does not change the bytes.
 CFLAGS="--target=x86_64-pc-windows-msvc -std=gnu11 -Wall -ffreestanding -fshort-wchar -fno-stack-protector \
   -fno-stack-check -mno-red-zone -mno-stack-arg-probe -fno-builtin -fno-asynchronous-unwind-tables -fno-unwind-tables"
 objs=""
-for f in main gfx store mouse hid i2chid assets logos2 icon rt; do
+for f in main gfx store mouse hid i2chid assets icon rt; do
   echo "cc src/$f.c"
   clang $CFLAGS -O2 -c "src/$f.c" -o "src/$f.o"
   objs="$objs src/$f.o"
 done
-for f in bgimg bgmetal bgsand; do
+for f in bgimg bgmetal bgsand logos2 fontbig; do
   echo "cc src/$f.c"
   clang $CFLAGS -O0 -c "src/$f.c" -o "src/$f.o"
   objs="$objs src/$f.o"
