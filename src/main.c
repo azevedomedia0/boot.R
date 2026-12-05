@@ -28,8 +28,8 @@ static void fit(const Font *f, const char *s, INTN maxw, char *out) {
 
 /* Screens up to 1024 pixels wide get smaller tiles in Mist and Sandstorm, so a full row of systems fits without clipping. */
 static int narrow_screen(void) { return SW <= 1024; }
-/* At 2560x1440 the Mist and Sandstorm rows show exactly seven tiles. */
-static int seven_up(void) { return SW == 2560 && SH == 1440; }
+/* QHD-class modes (2560x1440 and near-misses firmware reports) show exactly seven Mist/Sandstorm tiles. */
+static int seven_up(void) { return SW >= 2500 && SW <= 2560 && SH >= 1400 && SH <= 1440; }
 /* Mist tile size (glass square). */
 static INTN mist_tile(void) {
   int big = SW >= 1280 && !seven_up();
@@ -72,7 +72,8 @@ static void draw_diag(void) {
 static void obtn(INTN x, INTN y, INTN d, int ic, int on);
 
 static void draw_menu_classic(INTN focus, INTN sel, INTN cd, VRow *all, INTN *vis, INTN nv) {
-  INTN btn = U(52), gap = U(16), maxpw = SW - 2 * (btn + gap + U(24));
+  /* At QHD the seven-up tile row needs almost the full width; keep only a slim margin for the side arrows. */
+  INTN btn = U(52), gap = U(16), maxpw = SW - 2 * (btn + gap + (seven_up() ? U(6) : U(24)));
   INTN FH = U(34), ph, px, py, i, pw;
   /* Same tile, logo, and spacing as Sandstorm so nothing is clipped differently across themes. */
   INTN tw = sandstorm_tile(), pitch = sandstorm_pitch(), isz0 = sandstorm_logo(), total, x0, fy;

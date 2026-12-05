@@ -14,6 +14,10 @@ static UINT32 isq(UINT32 n) {
   return r;
 }
 
+/* Largest mode the UI is laid out for. Firmware often lists bigger modes than the panel; stay at or under this. */
+#define MAX_W 2560
+#define MAX_H 1440
+
 EFI_STATUS gfx_init(void) {
   EFI_GUID g = EFI_GRAPHICS_OUTPUT_PROTOCOL_GUID;
   EFI_STATUS s;
@@ -46,9 +50,12 @@ EFI_STATUS gfx_init(void) {
       }
 #else
       (void)pitch;
+      /* Prefer the largest mode that fits in 2560x1440 so QHD panels are not driven past native. */
+      if (w > MAX_W || h > MAX_H) continue;
       if ((UINT64)w * h > (UINT64)bw * bh) { bw = w; bh = h; best = i; }
 #endif
     }
+    /* If nothing fits under the cap, bw stays 0 and the firmware's current mode is kept. */
   }
   if (bw && bh && best != gop->Mode->Mode) uefi_call_wrapper(gop->SetMode, 2, gop, best);
   /* Always trust the mode the firmware actually set; never invent a resolution. */

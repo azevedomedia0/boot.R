@@ -19,6 +19,9 @@
   <keywords><keyword>boot</keyword><keyword>bootloader</keyword><keyword>UEFI</keyword><keyword>dual boot</keyword></keywords>
   <provides><binary>boot-r-install</binary></provides>
   <releases>
+    <release version="1.5.2" date="2026-12-04">
+      <description><p>Fixes 2560x1440 displays: Classic can show seven tiles without clipping, QHD-class modes use the seven-up layout, and GOP modes larger than 2560x1440 are ignored.</p></description>
+    </release>
     <release version="1.5.1" date="2026-12-04">
       <description><p>Polishes the Classic, Mist and Sandstorm themes: palettes matched to each photo backdrop, Classic uses a white selected logo instead of a highlight disc, Sandstorm uses a lighter circular selection, Mist gets a water-spray backdrop, and theme preview images are included.</p></description>
     </release>

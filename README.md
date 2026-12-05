@@ -20,7 +20,7 @@ brew install mingw-w64                      # Debian/Ubuntu: sudo apt install gc
 make                                        # -> bootR.efi (about 33 MB with photo themes, no dependencies)
 make image                                  # -> bootR.img, a 64 MiB USB-ready disk image (GPT + FAT32 ESP)
 make dist                                   # -> dist/EFI/BOOT/BOOTX64.EFI, to copy onto an existing FAT32 stick
-make deb                                    # -> boot-r_1.5.1_amd64.deb (Debian/Ubuntu package)
+make deb                                    # -> boot-r_1.5.2_amd64.deb (Debian/Ubuntu package)
 make flatpak                                # builds and installs the Flatpak (Linux, needs flatpak-builder)
 make demo                                   # run in QEMU + OVMF with fake systems (needs qemu)
 ```
@@ -34,7 +34,7 @@ sudo dd if=bootR.img of=/dev/rdisk4 bs=4m && diskutil eject /dev/disk4     # Lin
 Or use balenaEtcher / Raspberry Pi Imager and choose `bootR.img`. Then pick the stick in your firmware's boot menu (F12, F8, Esc or Option, depending on the vendor).
 
 ## Install
-**Debian / Ubuntu (recommended):** download `boot-r_1.5.1_amd64.deb` from the [latest release](https://gitlab.com/azevedomedia/boot.r/-/releases/permalink/latest), then `sudo apt install ./boot-r_1.5.1_amd64.deb`, turn Secure Boot off, and run `sudo boot-r-install`. Installing the package changes nothing on its own; the command adds boot.R to your EFI partition. `sudo boot-r-install --uninstall` removes it, and so does removing the package.
+**Debian / Ubuntu (recommended):** download `boot-r_1.5.2_amd64.deb` from the [latest release](https://gitlab.com/azevedomedia/boot.r/-/releases/permalink/latest), then `sudo apt install ./boot-r_1.5.2_amd64.deb`, turn Secure Boot off, and run `sudo boot-r-install`. Installing the package changes nothing on its own; the command adds boot.R to your EFI partition. `sudo boot-r-install --uninstall` removes it, and so does removing the package.
 
 **Flatpak (self-hosted, optional):** download `boot-r.flatpak` from the [latest release](https://gitlab.com/azevedomedia/boot.r/-/releases/permalink/latest), then `flatpak install --user ./boot-r.flatpak` and open boot.R from the app menu. A sandbox cannot write to the EFI partition, so it asks the host to run the installer through `flatpak-spawn --host` and `pkexec`. That needs the `org.freedesktop.Flatpak` permission (Flathub does not accept it), plus `efibootmgr` and polkit on the host. Build it yourself with `make flatpak`.
 
@@ -75,7 +75,7 @@ The boot.R icon (`assets/boot.R.png`) is embedded two ways: as a pixel array in 
 - Detected systems: other `\EFI\<dir>` loaders show with a disk icon. A volume with only a fallback `BOOTX64.EFI` shows as "Boot disk".
 - Immutable Linux operating systems (e.g. Bazzite, SteamOS): Slot B / Slot 2 options are automatically hidden from the main bootloader menu by default. They are listed in Settings ("Edit operating systems") where users can toggle the eye icon to make them visible on the main menu whenever needed.
 - Names are the distro folder name, not the version (Ubuntu, not Ubuntu 24.04). Rename in Settings.
-- ASCII text only, x86_64 only, no mouse. Max resolution used is 2560x1440.
+- ASCII text only, x86_64 only. Max resolution used is 2560x1440 (larger GOP modes are ignored).
 - Secure Boot: the app is unsigned.
 
 ## Screenshots
