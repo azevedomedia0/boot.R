@@ -49,7 +49,7 @@ step "Building bootR.efi and installing the $APP_ID Flatpak"
 make -C "$here" flatpak
 
 step "Adding boot.R to the EFI partition (polkit will ask for your password)"
-flatpak run "$APP_ID"
+flatpak run "$APP_ID" --no-window
 
 step "Making $LABEL the first boot entry"
 num="$(efibootmgr | sed -n "s/^Boot\([0-9A-Fa-f]\{4\}\)\*\{0,1\} $LABEL\(\t.*\)\{0,1\}\$/\1/p" | head -n1)"
@@ -62,6 +62,8 @@ fi
 efibootmgr | grep -E '^BootOrder:'
 
 trap - ERR
+# The terminal window comes last here, after the boot order has been set.
+bash "$here/packaging/boot-r-install" --success-window || true
 alert info "boot.R was installed successfully.
 
 It is now the first boot entry (Boot$num). Restart to use it.

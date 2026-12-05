@@ -19,6 +19,7 @@ CHANGELOG = f"""boot-r ({VERSION}) unstable; urgency=low
 
   * Sharper operating system titles and logos; new Bazzite logo.
   * Use the monitor's native resolution, up to 3840x2160.
+  * Show a success window after boot-r-install; keep options across sudo.
 
  -- {MAINTAINER}  Sat, 05 Dec 2026 06:26:00 +0000
 """.encode()

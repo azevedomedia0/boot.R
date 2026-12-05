@@ -20,7 +20,7 @@
   <provides><binary>boot-r-install</binary></provides>
   <releases>
     <release version="1.5.3" date="2026-12-05">
-      <description><p>Operating system titles and logos are sharper, Bazzite shows its own logo, and the menu uses the monitor's native resolution, up to 3840x2160.</p></description>
+      <description><p>Operating system titles and logos are sharper, Bazzite shows its own logo, the menu uses the monitor's native resolution, up to 3840x2160, and the installer opens a success window when it finishes.</p></description>
     </release>
     <release version="1.5.2" date="2026-12-04">
       <description><p>Fixes 2560x1440 displays: Classic can show seven tiles without clipping, QHD-class modes use the seven-up layout, and GOP modes larger than 2560x1440 are ignored.</p></description>

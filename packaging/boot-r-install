@@ -8,17 +8,21 @@ set -euo pipefail
 EFI_SRC="${BOOTR_EFI:-/usr/share/boot-r/bootR.efi}"
 LABEL="boot.R"
 DIR_NAME="bootR"
+DONE_MSG="boot.r successfully completed"
+window=1
 mode=install
 esp=""
 pause=0
 
 usage() {
   cat <<USAGE
-Usage: boot-r-install [--esp MOUNTPOINT] [--uninstall] [--pause] [--help]
+Usage: boot-r-install [--esp MOUNTPOINT] [--uninstall] [--pause] [--no-window] [--help]
 
   (no options)   copy boot.R to <ESP>/EFI/$DIR_NAME/ and add it as the first UEFI boot entry
   --esp PATH     use this mounted EFI System Partition instead of auto-detecting it
   --pause        wait for Enter before exiting (used by the desktop launcher)
+  --no-window    do not open the "$DONE_MSG" terminal window after installing
+  --success-window  only open that window (for install scripts)
   --uninstall    delete the '$LABEL' boot entry and <ESP>/EFI/$DIR_NAME/
 
 Needs root, a system booted in UEFI mode, and efibootmgr. Secure Boot must be off: boot.R is unsigned.
@@ -30,10 +34,160 @@ die() { echo "boot-r-install: $*" >&2; exit 1; }
 wait_for_enter() { [ "$pause" = 1 ] && { echo; read -r -p "Press Enter to close. " _ || true; }; return 0; }
 trap wait_for_enter EXIT
 
+# What the success window shows: the art, full size if the window can hold it, then the message.
+success_screen() {
+  local rows=0 cols=0
+  sleep 0.5   # give a freshly opened terminal time to settle on its size
+  read -r rows cols < <(stty size 2>/dev/null) || true
+  if [ "${rows:-0}" -ge 71 ] && [ "${cols:-0}" -ge 106 ]; then art_full; else art_small; fi
+  echo
+  echo "$DONE_MSG"
+  echo
+  read -r -p "Press Enter to close. " _ || true
+}
+
+art_full() {
+  cat <<'ART'
+                       +##############+#
+                       #################
+               +++++++#################+++++-+#
+          #+++++++++++#################++++++++++++
+       +++++++++++++++#################+++++++++++++++
+     +++++++++++++++++#################+++++++++++++++++#
+   +++++++++++++++++++#################+++++++++++++++++++
+ #++++++++++++++++++++#################++++++++++++++++++++#
+ +++++++++++++++++++++#################+++++++++++++++++++++
+ ++++++++++---++++++++#################++++++++---++++++++++
+ +++++++++----++++++++#################++++++++----+++++++++
+ ++++++++--+--+++++++++###############+++++++++--+--++++++++
+ +++++++--++--+++++++++##############+++++++++--+++-++++++++
+ +++++++--+++--+++++++++############++++++++++--+++--++++++#
+ +++++++--++++--+++++++++##########++++++++++--++++--++++++
+ +++++++--+++++--+++++++++#######+++++++++++--+++++--++++++
+ #++++++--++++++--++++++++++####+++++++++++--++++++--++++++
+  ++++++---++++++--+++++++++++#++++++++++---++++++--+++++++
+  +++++++--+++++++---+++++++++#+++++++++--+++++++--++++++++
+  ++++++++--++++++++--++++++++#++++++++--+++++++--++++++++#
+  +++++++++---+++++++--+++++++#+++++++--+++++++--+++++++++
+  +++++++++++--+++++++--++++++#++++++--++++++---++++++++++
+  ++++++++++++--++++++--++++++#+++++--++++++--++++++++++++
+  +++++++-------+++++++--+++++##++++--++++++-------+++++++
+  ++++++++--+++++++++++--+++++#++++--++++++++++++--+++++++
+  #+++++++--+++++++++++--+++++##+++--+++++++++++--+++++++#
+  #++++++++---++++++++++--++++#++++--++++++++++--++++++++
+  #++++++++++---+++++++#--++++#++++--+++++++---++++++++++
+   ++++++++++++---++++++--++++#++++--+++++---++++++++++++
+   +++++++++++++#--+++++--++++#++++-++++++--+++++++++++++
+   ++++++++-------++++++--++++#++++-++++++-------++++++++
+   +++++++++--++++++++++--++++#++++-++++++++++--+++++++++
+   ++++++++++---++++++++--++++#++++-++++++++---+++++++++#
+   ++++++++++++---+++++#--+++++++++-++++++---+++++++++++
+   ++++++++++++++---++++--+++++++++-++++---+++++++++++++
+   ++++++++++++++++-+++--#+++++++++--+++--++++++++++++++
+   +++++++++++------+++--++++++++++--+++-----+++++++++++
+   ++++++++++---+++++++--++++++++++--+++++++--++++++++###
+   +++++++++++++---++++--++++++++++--++++---++++++++###+++
+   +++++++++++++++--+++-#++++++++++--+++--++++++++++##+++-
+  ####+++++++++++++--+--+++++##+++++--+--+++++++++++###+++#
+  ######+#++++++++++----+++++##+++++----+++++++++++++##+++-
+  ###########++++++++--#+++++##+++++---++++++++++++++##++++-
+ ##############++++++++++++++##+++++++++++++++++++++##++++++-
+ ################++++++++++++##++++++++++++++++++++###++++++++
+##################+++++++++++##+++++++++++++++++++###+++++++++-
+####################+++++++++#++++++++++++++++++###++++++++++++++
+#####################++++++++###################+++++++++++++++++-#
+#######################++++++##+++++++++++++++++++++++++++++++++++++
+############################+##+++++++++++++++++++++++++++++++++++++++#
+###############################+++++++++++++++++++++++++++++++++++#++++++
+###############################++++++++++++++++++++++++++++++++++#++++++++++#
+###############################+++++++++++++++++++++++++++++++#++++++#+#++++++++#
+ ##############################++++++++++++++++++++++++++++++++++++#+++++++++++++++++++##
+  #############################++++++++++++++++++++++++++++++++++++#+++++++++++++++++++++++++++++++++#
+ ##############################++++++++++++++++++++++++++++++++++++++++###+++++++++++++++++++++++++++++
+ ###############################++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+  ##################################++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+   ####################################+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++#
+    #######################################++++++++++++++++++++++++++++++++++++++++++++++++++++++++++#####
+     #########################################+++++++++++++++++++++++++++++++++++++++++++++++++++#########
+     ###########################     ############++++++++++++++++++++++++++++++++++++++++++###############
+      ##########################        ############++++++++++++++++++++++++++++++++##################
+       #########################           ##############++++++++++++++++++######################
+        ########################              ##############################################
+         #######################                 #####################################
+                                                      ########################
+ART
+}
+
+art_small() {
+  cat <<'ART'
+          #######
+      +++#######++++
+  +++++++#######++++++++
+ ++++++++#######+++++++++
+ +++--+++#######++++-++++
+ +++--++++#####++++-+-+++
+ ++-++-++++###+++++-+-+++
+ +++-++-++++#++++--++-+++
+ +++--+++-++++++-+++-+++
+ +++++-++-+++++-+++-++++
+ +++-+++++-++++-++++-+++
+ ++++--+++-++++-+++-++++
+  ++++--++-+++++++-+++++
+  +++--+++-++++++++-++++
+  +++++-++-++++++--++++
+  ++++-+++-++++-+--++++
+  +++++-+++++++-+-++++#+
+ ##+++++--++#++--+++++#++
+ ######+++++#+++++++++++++
+########+++++++++++++#+++++
+##########++#+++++++++++++++
+#############++++++++++++++++++
+ ############++++++++++++++++++++++++
+ ############++++++++++++++++++++++++++++++
+ ##############++++++++++++++++++++++++++++
+  #################++++++++++++++++++++++###
+   ##########     ####+++++++++++++######
+    #########        ###############
+ART
+}
+
+# Opens a new terminal window saying the install finished, on the desktop of the user who started it (this script
+# runs as root, under sudo or pkexec). Returns non-zero, doing nothing, if there is no desktop session to use.
+success_window() {
+  local uid user run term flag self
+  self="$(readlink -f "${BASH_SOURCE[0]}")"   # the window runs this script again to draw the screen
+  uid="${SUDO_UID:-${PKEXEC_UID:-$(id -u)}}"
+  [ "$uid" != 0 ] || return 1
+  user="$(id -nu "$uid")" || return 1
+  run="/run/user/$uid"
+  [ -S "$run/bus" ] || return 1
+  local as=(env "XDG_RUNTIME_DIR=$run" "DBUS_SESSION_BUS_ADDRESS=unix:path=$run/bus")
+  [ "$(id -u)" != 0 ] || as=(runuser -u "$user" -- "${as[@]}")
+  # The user's systemd manager holds the desktop's DISPLAY / WAYLAND_DISPLAY; without them there is no window.
+  "${as[@]}" systemctl --user show-environment 2>/dev/null | grep -qE '^(WAYLAND_DISPLAY|DISPLAY)=' || return 1
+  for term in x-terminal-emulator cosmic-term gnome-terminal ptyxis kgx konsole xfce4-terminal xterm; do
+    command -v "$term" >/dev/null || continue
+    case "$term" in
+      gnome-terminal|ptyxis|kgx) flag=-- ;;
+      xfce4-terminal) flag=-x ;;
+      *) flag=-e ;;
+    esac
+    # KillMode=process: some terminals hand off to a child process and exit, which must not be killed with them.
+    "${as[@]}" systemd-run --user --collect --quiet -p KillMode=process "$term" "$flag" \
+      bash "$self" --success-screen >/dev/null 2>&1
+    return
+  done
+  return 1
+}
+
+args=("$@")   # the loop below consumes "$@", and the sudo restart needs them all
 while [ $# -gt 0 ]; do
   case "$1" in
     --uninstall) mode=uninstall ;;
     --pause) pause=1 ;;
+    --no-window) window=0 ;;
+    --success-screen) success_screen; exit 0 ;;
+    --success-window) success_window || echo "$DONE_MSG"; exit 0 ;;
     --esp) shift; [ $# -gt 0 ] || die "--esp needs a path"; esp="$1" ;;
     -h|--help) usage; exit 0 ;;
     *) usage >&2; exit 2 ;;
@@ -43,7 +197,7 @@ done
 
 if [ "$(id -u)" != 0 ]; then
   command -v sudo >/dev/null || die "run as root."
-  exec sudo "$0" "$@"
+  exec sudo "$0" "${args[@]}"
 fi
 [ -d /sys/firmware/efi ] || die "this system was not booted in UEFI mode."
 command -v efibootmgr >/dev/null || die "efibootmgr is not installed."
@@ -82,3 +236,6 @@ else
 fi
 echo "Remove it with: sudo boot-r-install --uninstall"
 echo "Secure Boot: bootR.efi is unsigned. Sign it or enroll its key, or turn Secure Boot off."
+echo
+echo "$DONE_MSG"
+if [ "$window" = 1 ]; then success_window || true; fi
