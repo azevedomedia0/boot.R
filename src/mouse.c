@@ -67,7 +67,7 @@ void mouse_init(void) {
 static INTN accel(INTN v, INTN sc) {
   INTN a = v < 0 ? -v : v;
   if (a > 48) { v = v < 0 ? -48 : 48; a = 48; }
-  return v * (1 + a / 12) * sc;
+  return v * (1 + a / 12) * sc / 10;
 }
 
 /* Reads every pointer device and moves the cursor. Returns 1 if there was a click, 2 for a scroll step
@@ -75,7 +75,7 @@ static INTN accel(INTN v, INTN sc) {
  * absolute device (touchscreen, or a trackpad that reports positions) clicks when the finger lifts without
  * having moved, so dragging a finger to aim does not click. */
 static int poll_pointers(INTN *wheel) {
-  INTN i, sc = SH >= 1400 ? 2 : 1, ox = mx, oy = my; int ret = 0;
+  INTN i, sc = ui_scale(), ox = mx, oy = my; int ret = 0;
   *wheel = 0;
   for (i = 0; i < nsp; i++) {
     EFI_SIMPLE_POINTER_STATE st;
@@ -101,7 +101,7 @@ static int poll_pointers(INTN *wheel) {
       if (my > SH - 1) my = SH - 1;
     }
     if (down && !ap_down[i]) { ap_sx[i] = mx; ap_sy[i] = my; ap_moved[i] = 0; }
-    if (down && (mx - ap_sx[i] > 24 * sc || ap_sx[i] - mx > 24 * sc || my - ap_sy[i] > 24 * sc || ap_sy[i] - my > 24 * sc))
+    if (down && (mx - ap_sx[i] > 24 * sc / 10 || ap_sx[i] - mx > 24 * sc / 10 || my - ap_sy[i] > 24 * sc / 10 || ap_sy[i] - my > 24 * sc / 10))
       ap_moved[i] = 1;
     if (!down && ap_down[i] && !ap_moved[i]) ret = 1;
     ap_down[i] = (UINT8)down;

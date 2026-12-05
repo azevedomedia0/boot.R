@@ -19,6 +19,9 @@
   <keywords><keyword>boot</keyword><keyword>bootloader</keyword><keyword>UEFI</keyword><keyword>dual boot</keyword></keywords>
   <provides><binary>boot-r-install</binary></provides>
   <releases>
+    <release version="1.5.0" date="2026-12-04">
+      <description><p>Adds selectable themes with photo backdrops (Classic, Mist, Sandstorm), Arch Linux detection for loaders, UKIs and EFISTUB kernels, and fixes the Flatpak build so it includes those backdrop photos.</p></description>
+    </release>
     <release version="1.4.0" date="2026-10-21">
       <description><p>Automatically hides Slot B / fallback boot entries for immutable Linux systems from the main bootloader menu by default, keeping them accessible in Settings.</p></description>
     </release>

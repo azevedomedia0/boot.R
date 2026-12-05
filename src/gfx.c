@@ -48,13 +48,14 @@ static const char *cur_art[CUR_H] = {
   "X.....X     ", "X......X    ", "X.......X   ", "X........X  ", "X.....XXXXX ", "X..X..X     ",
   "X.X X..X    ", "XX  X..X    ", "X    X..X   ", "     X..X   ", "      X..X  ", "      X..X  ",
   "       XX   " };
-static UINT32 cur_save[CUR_W * 2 * CUR_H * 2];
+static UINT32 cur_save[CUR_W * 3 * CUR_H * 3];
 static INTN cur_x, cur_y; static int cur_vis;
+
+INTN ui_scale(void) { return SH >= 2160 ? 25 : SH >= 1400 ? 20 : 10; }
 
 /* The sprite sits at the pointer, nudged inward at the right and bottom edges so it never gets clipped away. */
 static void cur_rect(INTN *x, INTN *y, INTN *w, INTN *h) {
-  INTN s = SH >= 1400 ? 2 : 1;
-  *w = CUR_W * s; *h = CUR_H * s; *x = cur_x; *y = cur_y;
+  *w = CUR_W * ui_scale() / 10; *h = CUR_H * ui_scale() / 10; *x = cur_x; *y = cur_y;
   if (*x > SW - *w) *x = SW - *w;
   if (*y > SH - *h) *y = SH - *h;
   if (*x < 0) *x = 0;
@@ -71,9 +72,9 @@ static void cur_under(INTN x, INTN y, INTN w, INTN h, int restore) {
 }
 
 static void cur_draw(INTN x, INTN y, INTN w, INTN h) {
-  INTN s = w / CUR_W, i, j;
+  INTN i, j;
   for (j = 0; j < h; j++) for (i = 0; i < w; i++) {
-    char a = cur_art[j / s][i / s];
+    char a = cur_art[j * CUR_H / h][i * CUR_W / w];
     if (a == 'X') bb[(y + j) * SW + x + i] = 0x000000; else if (a == '.') bb[(y + j) * SW + x + i] = 0xffffff;
   }
 }
@@ -190,30 +191,30 @@ void stroke_rrect(INTN x, INTN y, INTN w, INTN h, INTN r, INTN t, UINT32 c) {
     }
 }
 
-/* At scale 2 use the font's own 2x glyphs when it has them, rather than doubling the 1x pixels. */
-static const Font *pick(const Font *f, INTN *sc) {
-  if (*sc == 2 && f->hi) { *sc = 1; return f->hi; }
-  return f;
+/* Text scale is in tenths: 10 is 1x, 20 is 2x, 25 is 2.5x. From 1.5x up the glyphs come from the font's 2x set,
+ * otherwise from the 1x set. Each glyph pixel maps to the nearest screen pixel, so text stays sharp at any scale. */
+static const Font *glyphs(const Font *f, INTN sc, INTN *base) {
+  if (sc >= 15 && f->hi) { *base = 20; return f->hi; }
+  *base = 10; return f;
 }
 INTN text_w(const Font *f, const char *s, INTN sc) {
-  INTN w = 0;
-  f = pick(f, &sc);
-  for (; *s; s++) { int ch = (unsigned char)*s; if (ch < 32 || ch > 126) ch = '?'; w += f->adv[ch - 32] * sc; }
+  INTN w = 0, b; const Font *g = glyphs(f, sc, &b);
+  for (; *s; s++) { int ch = (unsigned char)*s; if (ch < 32 || ch > 126) ch = '?'; w += g->adv[ch - 32] * sc / b; }
   return w;
 }
 
 void draw_text(const Font *f, INTN x, INTN y, const char *s, UINT32 c, INTN sc) {
-  f = pick(f, &sc);
+  INTN b; const Font *g = glyphs(f, sc, &b);
   for (; *s; s++) {
-    int ch = (unsigned char)*s; INTN gi, gx, gy, sx, sy; const UINT8 *g;
+    int ch = (unsigned char)*s; INTN gi, dx, dy, dw, dh; const UINT8 *gl;
     if (ch < 32 || ch > 126) ch = '?';
-    gi = ch - 32; g = f->data + gi * f->cw * f->ch;
-    for (gy = 0; gy < f->ch; gy++) for (gx = 0; gx < f->cw; gx++) {
-      UINT8 a = g[gy * f->cw + gx];
-      if (!a) continue;
-      for (sy = 0; sy < sc; sy++) for (sx = 0; sx < sc; sx++) px(x + gx * sc + sx, y + gy * sc + sy, c, a);
+    gi = ch - 32; gl = g->data + gi * g->cw * g->ch;
+    dw = g->cw * sc / b; dh = g->ch * sc / b;
+    for (dy = 0; dy < dh; dy++) for (dx = 0; dx < dw; dx++) {
+      UINT8 a = gl[(dy * b / sc) * g->cw + dx * b / sc];
+      if (a) px(x + dx, y + dy, c, a);
     }
-    x += f->adv[gi] * sc;
+    x += g->adv[gi] * sc / b;
   }
 }
 
@@ -274,72 +275,59 @@ void draw_icon(INTN x, INTN y, INTN size) { draw_image(icon_bootr, 128, x, y, si
 
 /* ---------- themes ---------- */
 const Theme themes[NTHEMES] = {
-  /* Classic: the original panel layout. */
-  { "Classic", 0x1b1b1b, 0x353b41, 0x3f464d, 0x444b52, 0x669acc, 0xf3f2f2, 0x2e3338, 0xb7b6b6,
-    0x51575d, 0x5e8bb6, 0x2a2f34, 0x8b8f92, 0x7c8084, 0x514f4f, L_PANEL, BG_FLAT },
-  /* Mist: a blurred, foggy backdrop with plain white glyphs floating on it. */
+  /* Classic: the original panel layout, over a black and silver marbled stone photo; its panels and accents are tuned to that charcoal. */
+  { "Classic", 0x121315, 0x2b2e34, 0x363a41, 0x3e434b, 0x5f7f9c, 0xf2f2f3, 0x23262b, 0xb4b6ba,
+    0x4b5058, 0x6d8aa5, 0x262930, 0x8d9196, 0x7d8186, 0x4c4e53, L_PANEL, BG_PHOTO },
+  /* Mist: plain white glyphs floating over a black metallic waves photo. */
   { "Mist", 0x0b0d10, 0x1c2228, 0x2a323a, 0x36404a, 0xe8eef2, 0xf5f7f8, 0x1b2026, 0xaab4bb,
-    0x4a5560, 0xc0ccd4, 0x141a1f, 0x7d8890, 0x6b757d, 0x3a434b, L_MIST, BG_MIST },
-  /* Carbon: flat charcoal, a grey selection square, and outlined round buttons underneath. */
-  { "Carbon", 0x1e1e1e, 0x2b2b2b, 0x363636, 0x424242, 0xd2d2d2, 0xf0f0f0, 0x1e1e1e, 0xa0a0a0,
-    0x4a4a4a, 0x808080, 0x232323, 0x808080, 0x707070, 0x404040, L_CARBON, BG_FLAT },
+    0x4a5560, 0xc0ccd4, 0x141a1f, 0x7d8890, 0x6b757d, 0x3a434b, L_MIST, BG_METAL },
+  /* Sandstorm: a dark sand-dune photo, a grey selection square, and outlined round buttons underneath. */
+  { "Sandstorm", 0x1e1e1e, 0x2b2b2b, 0x363636, 0x424242, 0xd2d2d2, 0xf0f0f0, 0x1e1e1e, 0xa0a0a0,
+    0x4a4a4a, 0x808080, 0x232323, 0x808080, 0x707070, 0x404040, L_SANDSTORM, BG_SAND },
 };
 const Theme *ct = &themes[0];
 void theme_set(UINT32 i) { ct = &themes[i < NTHEMES ? i : 0]; }
 
-static UINT32 *mist;          /* the Mist backdrop, painted once per resolution and copied each frame */
-static int mist_tried;
+/* ---------- image backdrops (Classic and Mist) ---------- */
+/* A backdrop photo is cover-fitted to the screen (centred, cropped to its aspect), bilinear-sampled in 16.16 fixed point,
+ * and built once per resolution. Each photo has its own cache, so switching themes costs one repaint at most. */
+typedef struct { const UINT8 *src; INTN w, h; UINT32 *px; int tried; } Backdrop;
+static Backdrop backdrops[3] = { { bg_img, BG_IW, BG_IH, 0, 0 }, { bg_metal, BG_MW, BG_MH, 0, 0 }, { bg_sand, BG_ST_W, BG_ST_H, 0, 0 } };
 
-static UINT32 lerp8(UINT32 a, UINT32 b, INTN t, INTN n) { return (UINT32)((INTN)a + ((INTN)b - (INTN)a) * t / n); }
-static UINT32 mix(UINT32 a, UINT32 b, INTN t, INTN n) {
-  return (lerp8((a >> 16) & 255, (b >> 16) & 255, t, n) << 16) | (lerp8((a >> 8) & 255, (b >> 8) & 255, t, n) << 8) |
-         lerp8(a & 255, b & 255, t, n);
-}
+static INTN clampi(INTN v, INTN lo, INTN hi) { return v < lo ? lo : v > hi ? hi : v; }
+static INTN lerp16(INTN a, INTN b, INTN f) { return a + (b - a) * f / 65536; }
 
-/* Soft elliptical glow, weight 0..256, falling off smoothly to nothing at the edge. */
-static INTN glow(INTN u, INTN v, INTN cx, INTN cy, INTN rx, INTN ry) {
-  INTN dx = (u - cx) * 256 / rx, dy = (v - cy) * 256 / ry, d2 = dx * dx + dy * dy, w;
-  if (d2 >= 256 * 256) return 0;
-  w = (256 * 256 - d2) / 256;
-  return w * w / 256;
-}
-
-static void mist_paint(void) {
-  static const UINT32 stop[5] = { 0x79848b, 0x606a72, 0x2d3237, 0x15181c, 0x090a0d };
-  static const INTN at[5] = { 0, 28, 46, 70, 100 };
-  INTN x, y, k;
+static void backdrop_paint(Backdrop *b) {
+  INTN x, y, s16, ox, oy;
+  if (b->w * SH >= b->h * SW) s16 = (b->h << 16) / SH;   /* wider than the screen: fit the height */
+  else s16 = (b->w << 16) / SW;                           /* taller than the screen: fit the width */
+  ox = ((b->w << 16) - SW * s16) / 2;
+  oy = ((b->h << 16) - SH * s16) / 2;
   for (y = 0; y < SH; y++) {
-    INTN pct = y * 1000 / SH, u0, v = y * 576 / SH;
-    UINT32 base;
-    k = 0; while (k < 3 && pct >= at[k + 1] * 10) k++;
-    u0 = (INTN)((pct - at[k] * 10) * 1); 
-    base = mix(stop[k], stop[k + 1], u0, (at[k + 1] - at[k]) * 10);
+    INTN sy = oy + y * s16, y0 = clampi(sy >> 16, 0, b->h - 1), y1 = clampi(y0 + 1, 0, b->h - 1);
+    INTN fy = clampi(sy - (y0 << 16), 0, 65536);
     for (x = 0; x < SW; x++) {
-      INTN u = x * 1024 / SW, g1 = glow(u, v, 700, 300, 380, 130), g2 = glow(u, v, 820, 372, 230, 52), g3 = glow(u, v, 300, 40, 420, 110);
-      UINT32 c = base;
-      if (g1) c = mix(c, 0xb2bcc1, g1 * 150 / 256, 256);
-      if (g3) c = mix(c, 0x95a1a8, g3 * 110 / 256, 256);
-      if (g2) c = mix(c, 0x9a4a50, g2 * 100 / 256, 256);
-      { /* a touch of noise so the long gradients do not band */
-        UINT32 h = (UINT32)(x * 73856093u) ^ (UINT32)(y * 19349663u); INTN n = (INTN)((h >> 7) & 3) - 1;
-        INTN r = (INTN)((c >> 16) & 255) + n, g = (INTN)((c >> 8) & 255) + n, b = (INTN)(c & 255) + n;
-        r = r < 0 ? 0 : r > 255 ? 255 : r; g = g < 0 ? 0 : g > 255 ? 255 : g; b = b < 0 ? 0 : b > 255 ? 255 : b;
-        c = ((UINT32)r << 16) | ((UINT32)g << 8) | (UINT32)b;
-      }
-      mist[y * SW + x] = c;
+      INTN sx = ox + x * s16, x0 = clampi(sx >> 16, 0, b->w - 1), x1 = clampi(x0 + 1, 0, b->w - 1);
+      INTN fx = clampi(sx - (x0 << 16), 0, 65536), c[3], k;
+      const UINT8 *p00 = b->src + (y0 * b->w + x0) * 3, *p10 = b->src + (y0 * b->w + x1) * 3;
+      const UINT8 *p01 = b->src + (y1 * b->w + x0) * 3, *p11 = b->src + (y1 * b->w + x1) * 3;
+      for (k = 0; k < 3; k++) c[k] = lerp16(lerp16(p00[k], p10[k], fx), lerp16(p01[k], p11[k], fx), fy);
+      b->px[y * SW + x] = ((UINT32)c[0] << 16) | ((UINT32)c[1] << 8) | (UINT32)c[2];
     }
   }
 }
 
 /* Clears the screen to the theme's backdrop. Ignores any clip. */
 void paint_bg(void) {
-  if (ct->bgstyle == BG_MIST) {
-    if (!mist && !mist_tried) {
-      mist_tried = 1; mist = AllocatePool((UINTN)SW * (UINTN)SH * 4);
-      if (mist) mist_paint();
+  Backdrop *b = ct->bgstyle == BG_PHOTO ? &backdrops[0] : ct->bgstyle == BG_METAL ? &backdrops[1]
+             : ct->bgstyle == BG_SAND ? &backdrops[2] : 0;
+  if (b) {
+    if (!b->px && !b->tried) {
+      b->tried = 1; b->px = AllocatePool((UINTN)SW * (UINTN)SH * 4);
+      if (b->px) backdrop_paint(b);
     }
-    if (mist) { INTN i, n = SW * SH; for (i = 0; i < n; i++) bb[i] = mist[i]; return; }
+    if (b->px) { INTN i, n = SW * SH; for (i = 0; i < n; i++) bb[i] = b->px[i]; return; }
   }
   gfx_noclip();
-  fill_rect(0, 0, SW, SH, ct->bgstyle == BG_MIST ? 0x1f2327 : C_BG);
+  fill_rect(0, 0, SW, SH, ct->bgstyle == BG_METAL ? 0x1f2327 : C_BG);
 }

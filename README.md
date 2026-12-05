@@ -2,7 +2,7 @@
 
 <img src="assets/boot.R.png" width="128" align="right" alt="boot.R icon">
 
-[![build](https://github.com/azevedomedia0/boot.R/actions/workflows/build.yml/badge.svg)](https://github.com/azevedomedia0/boot.R/actions/workflows/build.yml)
+[![release](https://gitlab.com/azevedomedia/boot.r/-/badges/release.svg)](https://gitlab.com/azevedomedia/boot.r/-/releases)
 [![licence: GPL-3.0-or-later](https://img.shields.io/badge/licence-GPL--3.0--or--later-blue.svg)](LICENSE)
 
 > **Use at your own risk.** A boot manager runs before your operating system. boot.R has been tested in QEMU/OVMF, not on real hardware. Keep a live USB, and try it from a USB stick (`make image`) before installing it to your internal drive.
@@ -15,10 +15,10 @@ A UEFI application written in plain C with no libraries (it carries its own tiny
 Needs only a mingw-w64 cross compiler. It produces a PE32+ EFI application, so it builds the same on macOS and Linux.
 ```
 brew install mingw-w64                      # Debian/Ubuntu: sudo apt install gcc-mingw-w64-x86-64
-make                                        # -> bootR.efi (about 1 MB, no dependencies)
+make                                        # -> bootR.efi (about 33 MB with photo themes, no dependencies)
 make image                                  # -> bootR.img, a 64 MiB USB-ready disk image (GPT + FAT32 ESP)
 make dist                                   # -> dist/EFI/BOOT/BOOTX64.EFI, to copy onto an existing FAT32 stick
-make deb                                    # -> boot-r_1.3.0_amd64.deb (Debian/Ubuntu package)
+make deb                                    # -> boot-r_1.5.0_amd64.deb (Debian/Ubuntu package)
 make flatpak                                # builds and installs the Flatpak (Linux, needs flatpak-builder)
 make demo                                   # run in QEMU + OVMF with fake systems (needs qemu)
 ```
@@ -32,9 +32,9 @@ sudo dd if=bootR.img of=/dev/rdisk4 bs=4m && diskutil eject /dev/disk4     # Lin
 Or use balenaEtcher / Raspberry Pi Imager and choose `bootR.img`. Then pick the stick in your firmware's boot menu (F12, F8, Esc or Option, depending on the vendor).
 
 ## Install
-**Debian / Ubuntu (recommended):** download `boot-r_1.3.0_amd64.deb` from the [latest release](https://github.com/azevedomedia0/boot.R/releases/latest), then `sudo apt install ./boot-r_1.3.0_amd64.deb`, turn Secure Boot off, and run `sudo boot-r-install`. Installing the package changes nothing on its own; the command adds boot.R to your EFI partition. `sudo boot-r-install --uninstall` removes it, and so does removing the package.
+**Debian / Ubuntu (recommended):** download `boot-r_1.5.0_amd64.deb` from the [latest release](https://gitlab.com/azevedomedia/boot.r/-/releases/permalink/latest), then `sudo apt install ./boot-r_1.5.0_amd64.deb`, turn Secure Boot off, and run `sudo boot-r-install`. Installing the package changes nothing on its own; the command adds boot.R to your EFI partition. `sudo boot-r-install --uninstall` removes it, and so does removing the package.
 
-**Flatpak (self-hosted, optional):** download `boot-r.flatpak` from the latest [CI run](https://github.com/azevedomedia0/boot.R/actions/workflows/build.yml) (artifact `boot-r-x86_64.flatpak`), then `flatpak install --user ./boot-r.flatpak` and open boot.R from the app menu. A sandbox cannot write to the EFI partition, so it asks the host to run the installer through `flatpak-spawn --host` and `pkexec`. That needs the `org.freedesktop.Flatpak` permission (Flathub does not accept it), plus `efibootmgr` and polkit on the host. The build and install of the bundle are tested in CI. Build it yourself with `make flatpak`.
+**Flatpak (self-hosted, optional):** download `boot-r.flatpak` from the [latest release](https://gitlab.com/azevedomedia/boot.r/-/releases/permalink/latest), then `flatpak install --user ./boot-r.flatpak` and open boot.R from the app menu. A sandbox cannot write to the EFI partition, so it asks the host to run the installer through `flatpak-spawn --host` and `pkexec`. That needs the `org.freedesktop.Flatpak` permission (Flathub does not accept it), plus `efibootmgr` and polkit on the host. Build it yourself with `make flatpak`.
 
 **Flatpak, one step (from a source checkout, optional):** `./install-flatpak.sh` (run as your normal user, not root) does the whole thing: installs any missing host tools (`flatpak`, `flatpak-builder`, `efibootmgr`, `pkexec`, `zenity`), the Flatpak SDK and LLVM compiler, builds and installs the Flatpak, runs it to add boot.R to the EFI partition, moves boot.R to the front of the boot order, then shows an alert window. It asks for your password with `sudo` in a terminal, or a graphical polkit prompt otherwise. Remove it with `flatpak run io.bootr.BootR --uninstall`.
 
@@ -49,7 +49,7 @@ Copies the app to `<ESP>/EFI/bootR/` and adds it as the first boot entry, labell
 - Left / Right: select a system. Enter: boot it. R: rescan.
 - Up from the tiles: focus Rescan or Settings (Left/Right to switch, Enter to activate, Down to return).
 - Any key cancels the auto-boot countdown.
-- Settings: Default system, auto-boot timer, hide hints and Theme (Classic, Mist, Carbon), then the system list. Up/Down move between rows, Left/Right change a value, Enter activates. Esc or the back button leaves. In "Edit operating systems": pencil renames (type, Enter saves, Esc cancels), eye hides, arrows reorder.
+- Settings: Default system, auto-boot timer, hide hints and Theme (Classic, Mist, Sandstorm), then the system list. Up/Down move between rows, Left/Right change a value, Enter activates. Esc or the back button leaves. In "Edit operating systems": pencil renames (type, Enter saves, Esc cancels), eye hides, arrows reorder.
 
 ## How it maps to rEFInd
 | Piece | here | rEFInd |

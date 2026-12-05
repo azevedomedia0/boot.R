@@ -8,8 +8,17 @@
 #define MAXE 24
 #define OPTS_MAX 480
 /* Colours come from the active theme (see themes[] in gfx.c). A colour's top byte is an alpha: 0 means opaque. */
-enum { L_PANEL, L_MIST, L_CARBON };       /* main-menu layouts */
-enum { BG_FLAT, BG_MIST };                /* background painters */
+enum { L_PANEL, L_MIST, L_SANDSTORM };       /* main-menu layouts */
+enum { BG_FLAT, BG_PHOTO, BG_METAL, BG_SAND };  /* background painters */
+#define BG_IW 2560                         /* the Classic backdrop photo, see bgimg.c */
+#define BG_IH 1463
+extern const UINT8 bg_img[BG_IW * BG_IH * 3];
+#define BG_MW 2560                         /* the Mist backdrop photo, see bgmetal.c */
+#define BG_MH 1463
+extern const UINT8 bg_metal[BG_MW * BG_MH * 3];
+#define BG_ST_W 2560                       /* the Sandstorm backdrop photo, see bgsand.c */
+#define BG_ST_H 1191
+extern const UINT8 bg_sand[BG_ST_W * BG_ST_H * 3];
 #define NTHEMES 3
 typedef struct {
   const char *name;
@@ -57,6 +66,8 @@ const char *disp_name(VRow v);
 int is_slot_b_name(const char *s);
 
 extern INTN SW, SH;
+/* UI scale in tenths for the screen: 25 (2.5x) at 2160 pixels tall and up, 20 (2x) at 1400 and up, otherwise 10 (1x). */
+INTN ui_scale(void);
 EFI_STATUS gfx_init(void);
 void gfx_flush(void);
 void gfx_clip(INTN x, INTN y, INTN w, INTN h);

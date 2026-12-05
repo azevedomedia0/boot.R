@@ -2,9 +2,9 @@
  * Copyright (C) 2026 Steven Azevedo */
 #include "bm.h"
 
-static INTN sc = 1;
+static INTN sc = 10;   /* UI scale in tenths: 10 is 1x, 25 is 2.5x */
 static int show_diag;
-#define U(n) ((INTN)(n) * sc)
+#define U(n) ((INTN)(n) * sc / 10)
 
 static void scat(char *d, const char *s) { while (*d) d++; while ((*d++ = *s++)) ; }
 static void itoa_(INTN v, char *o) {
@@ -41,7 +41,7 @@ static void cbtn(INTN x, INTN y, INTN d, UINT32 bg, int ic, UINT32 fg, INTN isz,
 
 /* ---------- menu ---------- */
 static void draw_diag(void) {
-  INTN k, n = diag_count(), lh = font_small.ch * sc + U(2); char st[100];
+  INTN k, n = diag_count(), lh = font_small.ch * sc / 10 + U(2); char st[100];
   diag_stats(st);
   fill_rect(0, 0, SW / 2 > U(760) ? SW / 2 : U(760), U(20) + (n + 2) * lh, 0x000000);
   draw_text(&font_small, U(12), U(10), "Input info (press I to hide)", C_ACC, sc);
@@ -49,27 +49,30 @@ static void draw_diag(void) {
   if (st[0]) draw_text(&font_small, U(12), U(10) + (n + 1) * lh, st, C_TXT, sc);
 }
 
+static void obtn(INTN x, INTN y, INTN d, int ic, int on);
+
 static void draw_menu_classic(INTN focus, INTN sel, INTN cd, VRow *all, INTN *vis, INTN nv) {
   INTN btn = U(52), gap = U(16), pw = U(880), maxpw = SW - 2 * (btn + gap + U(24));
   INTN FH = U(34), ph, px, py, hy, i;
   INTN vx, vw, vy, tw = U(200), tg = U(12), total, x0, fy, bx;
   if (pw > maxpw) pw = maxpw;
-  ph = U(28) + U(42) + U(20) + U(200) + U(20) + FH + U(28);
+  ph = U(28) + U(42) + U(20) + U(200) + U(28);
   px = (SW - pw) / 2; py = (SH - ph) / 2; hy = py + U(28);
   gfx_noclip();
   hit_reset();
   paint_bg();
-  fill_rrect(px, py, pw, ph, U(28), C_PANEL);
-  draw_text(&font_big, px + U(34), hy + (U(42) - font_big.ch * sc) / 2, "Select Operating System", C_TXT, sc);
+  /* About 78% opaque, so the backdrop photo shows through the panel. */
+  fill_rrect(px, py, pw, ph, U(28), (C_PANEL & 0xffffffu) | (0xc8u << 24));
+  draw_text(&font_big, px + U(34), hy + (U(42) - font_big.ch * sc / 10) / 2, "Select Operating System", C_TXT, sc);
   bx = px + pw - U(28) - U(42);
   hit_add(bx, hy, U(42), U(42), H_SETTINGS, 0, 0);
   hit_add(bx - U(52), hy, U(42), U(42), H_REFRESH, 0, 0);
   hit_add(px - gap - btn, py + (ph - btn) / 2, btn, btn, H_PREV, 0, 0);
   hit_add(px + pw + gap, py + (ph - btn) / 2, btn, btn, H_NEXT, 0, 0);
-  cbtn(bx, hy, U(42), C_BTN, I_SETTINGS, C_TXT, U(18), focus == 2, C_PANEL);
-  cbtn(bx - U(52), hy, U(42), C_BTN, I_REFRESH, C_TXT, U(18), focus == 1, C_PANEL);
-  cbtn(px - gap - btn, py + (ph - btn) / 2, btn, C_BTN, I_LEFT, C_TXT, U(22), 0, C_BG);
-  cbtn(px + pw + gap, py + (ph - btn) / 2, btn, C_BTN, I_RIGHT, C_TXT, U(22), 0, C_BG);
+  obtn(bx, hy, U(42), I_SETTINGS, focus == 2);
+  obtn(bx - U(52), hy, U(42), I_REFRESH, focus == 1);
+  obtn(px - gap - btn, py + (ph - btn) / 2, btn, I_LEFT, 0);
+  obtn(px + pw + gap, py + (ph - btn) / 2, btn, I_RIGHT, 0);
   vx = px + U(28); vw = pw - U(56); vy = hy + U(42) + U(20);
   if (nv == 0) {
     const char *m = "No systems found. Press R to rescan.";
@@ -91,31 +94,44 @@ static void draw_menu_classic(INTN focus, INTN sel, INTN cd, VRow *all, INTN *vi
     }
     gfx_noclip();
   }
-  fy = py + ph - U(28) - FH;
-  if (!cfg.hide_hints)
-    draw_text(&font_small, px + U(34), fy + (FH - font_small.ch * sc) / 2,
-              "Arrows select    Enter boots    Up: rescan and settings    R rescans", C_DIM, sc);
+  fy = py + ph + U(18);   /* the countdown pill sits just below the panel */
+  if (!cfg.hide_hints) {
+    /* Same two hint lines, centred at the bottom of the screen, as the Mist and Sandstorm layouts. */
+    const char *l1 = "Use arrow keys to move cursor; Enter to boot;";
+    const char *l2 = "Up for rescan and settings; R to rescan";
+    INTN lh = font_small.ch * sc / 10 + U(6);
+    draw_text(&font_small, (SW - text_w(&font_small, l1, sc)) / 2, SH - U(24) - 2 * lh, l1, C_DIM, sc);
+    draw_text(&font_small, (SW - text_w(&font_small, l2, sc)) / 2, SH - U(24) - lh, l2, C_DIM, sc);
+  }
   if (cd > 0 && nv > 0) {
     char t[120] = "Booting ", n[12], nm[40];
     fit(&font_small, disp_name(all[vis[sel]]), U(200), nm);
     scat(t, nm); scat(t, " in "); itoa_(cd, n); scat(t, n); scat(t, "s");
-    { INTN w = text_w(&font_small, t, sc) + U(32), x = px + pw - U(28) - w;
-      fill_rrect(x, fy, w, FH, FH / 2, C_ACC);
-      draw_text(&font_small, x + U(16), fy + (FH - font_small.ch * sc) / 2, t, C_DARK, sc); }
+    /* The countdown is a pill centred under the panel, the same way Mist shows it. */
+    { INTN w = text_w(&font_small, t, sc) + U(32), x = px + (pw - w) / 2;
+      fill_rrect(x, fy, w, FH, FH / 2, C_BTN);
+      draw_text(&font_small, x + U(16), fy + (FH - font_small.ch * sc / 10) / 2, t, C_TXT, sc); }
   }
   if (show_diag) draw_diag();
   gfx_flush();
 }
 
 
-/* Shared by the Mist and Carbon layouts. */
+/* Screens up to 1024 pixels wide get smaller tiles in Mist and Sandstorm, so a full row of systems fits without clipping. */
+static int narrow_screen(void) { return SW <= 1024; }
+/* At 2560x1440 the Mist and Sandstorm rows show exactly seven tiles. */
+static int seven_up(void) { return SW == 2560 && SH == 1440; }
+
+/* Shared by the Mist and Sandstorm layouts. */
 static INTN row_x0(INTN n, INTN cell, INTN pitch, INTN vx, INTN vw, INTN sel) {
   INTN total = (n - 1) * pitch + cell;
   if (total <= vw) return vx + (vw - total) / 2;
+  /* Seven-tile rows move a whole tile at a time, keeping the selection in the middle where possible. */
+  if (seven_up()) { INTN s = sel - 3; if (s < 0) s = 0; if (s > n - 7) s = n - 7; return vx - s * pitch; }
   { INTN o = sel * pitch + cell / 2 - vw / 2; if (o < 0) o = 0; if (o > total - vw) o = total - vw; return vx - o; }
 }
 
-/* An entry's logo as a single-colour glyph. Mist draws everything white; Carbon keeps each logo's own colour,
+/* An entry's logo as a single-colour glyph. Mist draws everything white; Sandstorm keeps each logo's own colour,
  * lifting the near-black ones (macOS, Kali) so they show on charcoal. */
 static void glyph(INTN ent, INTN x, INTN y, INTN size, int mono) {
   INTN ic = ents[ent].icon;
@@ -135,16 +151,19 @@ static void countdown_text(char *t, const char *pre, VRow v, INTN cd) {
   scat(t, nm); scat(t, " in "); itoa_(cd, n); scat(t, n); scat(t, "s");
 }
 
-/* Mist: white glyphs floating on a foggy backdrop, the chosen one on a soft glass square, its name below. */
+/* Mist: white glyphs floating on the metallic backdrop, the chosen one on a soft glass square, its name below. */
 static void draw_menu_mist(INTN focus, INTN sel, INTN cd, VRow *all, INTN *vis, INTN nv) {
-  INTN cell = U(100), pitch = U(116), isz = U(64), bs = U(44), m = U(40);
-  INTN vx = m + bs + U(24), vw = SW - 2 * vx, cy = SH / 2 - U(70), x0, i, by = U(36);
+  /* From 1280 pixels wide the Mist tiles are larger; screens up to 1024 keep the narrow sizes. */
+  int big = SW >= 1280 && !seven_up();
+  INTN cell = narrow_screen() ? U(88) : seven_up() ? U(134) : big ? U(128) : U(100);
+  INTN pitch = narrow_screen() ? U(100) : seven_up() ? U(156) : big ? U(148) : U(116);
+  INTN isz = narrow_screen() ? U(56) : seven_up() ? U(86) : big ? U(82) : U(64), bs = U(44), m = U(40);
+  INTN vw = seven_up() ? 6 * pitch + cell : SW - 2 * (m + bs + U(24));
+  INTN vx = seven_up() ? (SW - vw) / 2 : m + bs + U(24), cy = SH / 2 - U(70), x0, i, by = U(36);
   const UINT32 glass = 0x30ffffff;
   paint_bg();
   gfx_noclip();
   hit_reset();
-  draw_icon(m, by, U(40));
-  draw_text(&font_big, m + U(52), by + (U(40) - font_big.ch * sc) / 2, APP_NAME, C_TXT, sc);
   hit_add(SW - m - bs, by, bs, bs, H_SETTINGS, 0, 0);
   hit_add(SW - m - 2 * bs - U(12), by, bs, bs, H_REFRESH, 0, 0);
   hit_add(m, cy + (cell - bs) / 2, bs, bs, H_PREV, 0, 0);
@@ -179,29 +198,32 @@ static void draw_menu_mist(INTN focus, INTN sel, INTN cd, VRow *all, INTN *vis, 
       char t[120]; INTN w, h = U(34);
       countdown_text(t, "Booting ", cur, cd);
       w = text_w(&font_small, t, sc) + U(36);
-      fill_rrect((SW - w) / 2, cy + cell + U(30) + font_big.ch * sc + U(18), w, h, h / 2, glass);
-      draw_text(&font_small, (SW - w) / 2 + U(18), cy + cell + U(30) + font_big.ch * sc + U(18) + (h - font_small.ch * sc) / 2, t, C_TXT, sc);
+      fill_rrect((SW - w) / 2, cy + cell + U(30) + font_big.ch * sc / 10 + U(18), w, h, h / 2, glass);
+      draw_text(&font_small, (SW - w) / 2 + U(18), cy + cell + U(30) + font_big.ch * sc / 10 + U(18) + (h - font_small.ch * sc / 10) / 2, t, C_TXT, sc);
     }
   }
   if (!cfg.hide_hints) {
     const char *hint = "Arrows select    Enter boots    Up: rescan and settings    R rescans";
-    draw_text(&font_small, (SW - text_w(&font_small, hint, sc)) / 2, SH - U(40) - font_small.ch * sc, hint, C_DIM, sc);
+    draw_text(&font_small, (SW - text_w(&font_small, hint, sc)) / 2, SH - U(40) - font_small.ch * sc / 10, hint, C_DIM, sc);
   }
   if (show_diag) draw_diag();
   gfx_flush();
 }
 
-/* One of Carbon's round outlined buttons. */
+/* One of Sandstorm's round outlined buttons. */
 static void obtn(INTN x, INTN y, INTN d, int ic, int on) {
   if (on) fill_rrect(x, y, d, d, d / 2, C_BTN);
   stroke_rrect(x, y, d, d, d / 2, on ? U(3) : U(2), on ? C_TXT : C_DIM);
   draw_mask(ic, x + (d - U(20)) / 2, y + (d - U(20)) / 2, U(20), on ? C_TXT : C_DIM);
 }
 
-/* Carbon: flat charcoal, a grey square behind the chosen system, round buttons and a caption underneath. */
-static void draw_menu_carbon(INTN focus, INTN sel, INTN cd, VRow *all, INTN *vis, INTN nv) {
-  INTN cell = U(132), pitch = U(148), isz = U(88), bd = U(40), bg_ = U(20), cap = font_small.ch * sc;
-  INTN blk = cell + U(28) + bd + U(22) + cap, cy = (SH - blk) / 2 - U(16), vx = U(96), vw = SW - 2 * vx;
+/* Sandstorm: flat charcoal, a grey square behind the chosen system, round buttons and a caption underneath. */
+static void draw_menu_sandstorm(INTN focus, INTN sel, INTN cd, VRow *all, INTN *vis, INTN nv) {
+  INTN cell = narrow_screen() ? U(90) : seven_up() ? U(140) : U(132);
+  INTN pitch = narrow_screen() ? U(106) : seven_up() ? U(156) : U(148);
+  INTN isz = narrow_screen() ? U(60) : seven_up() ? U(94) : U(88), bd = U(40), bg_ = U(20), cap = font_small.ch * sc / 10;
+  INTN blk = cell + U(28) + bd + U(22) + cap, cy = (SH - blk) / 2 - U(16);
+  INTN vw = seven_up() ? 6 * pitch + cell : SW - 2 * U(96), vx = seven_up() ? (SW - vw) / 2 : U(96);
   INTN by = cy + cell + U(28), bx = (SW - (2 * bd + bg_)) / 2, x0, i, ay = cy + (cell - U(36)) / 2;
   paint_bg();
   gfx_noclip();
@@ -251,7 +273,7 @@ static void draw_menu_carbon(INTN focus, INTN sel, INTN cd, VRow *all, INTN *vis
 
 static void draw_menu(INTN focus, INTN sel, INTN cd, VRow *all, INTN *vis, INTN nv) {
   if (ct->layout == L_MIST) draw_menu_mist(focus, sel, cd, all, vis, nv);
-  else if (ct->layout == L_CARBON) draw_menu_carbon(focus, sel, cd, all, vis, nv);
+  else if (ct->layout == L_SANDSTORM) draw_menu_sandstorm(focus, sel, cd, all, vis, nv);
   else draw_menu_classic(focus, sel, cd, all, vis, nv);
 }
 
@@ -266,7 +288,7 @@ static void group(INTN xr, INTN yc, const char **lb, INTN n, INTN sel, INTN row)
     INTN tw2 = text_w(&font_small, lb[i], sc) + U(36);
     hit_add(cx, y + pd, tw2, hh - 2 * pd, H_SEG, row, i);
     if (i == sel) fill_rrect(cx, y + pd, tw2, hh - 2 * pd, (hh - 2 * pd) / 2, C_ACC);
-    draw_text(&font_small, cx + U(18), y + (hh - font_small.ch * sc) / 2, lb[i], i == sel ? C_DARK : C_TXT, sc);
+    draw_text(&font_small, cx + U(18), y + (hh - font_small.ch * sc / 10) / 2, lb[i], i == sel ? C_DARK : C_TXT, sc);
     cx += tw2;
   }
 }
@@ -299,7 +321,7 @@ static void draw_settings(INTN frow, INTN fcol, int renaming, const char *rbuf, 
   fill_rrect(px, py, pw, ph, U(28), C_PANEL);
   hit_add(bx, py + pad, U(42), U(42), H_BACK, 0, 0);
   cbtn(bx, py + pad, U(42), C_BTN, I_BACK, C_TXT, U(20), frow == -1, C_PANEL);
-  draw_text(&font_big, bx + U(42) + U(14), py + pad + (U(42) - font_big.ch * sc) / 2, "Settings", C_TXT, sc);
+  draw_text(&font_big, bx + U(42) + U(14), py + pad + (U(42) - font_big.ch * sc / 10) / 2, "Settings", C_TXT, sc);
 
   if (maxs > 0) {
     /* Scroll bar in the panel's right margin: the thumb shows where the visible part sits in the whole list. */
@@ -325,7 +347,7 @@ static void draw_settings(INTN frow, INTN fcol, int renaming, const char *rbuf, 
     if (frow == i) ring_rr(bx, yi, cw, RH, U(20), C_PANEL);
     fill_rrect(bx, yi, cw, RH, U(20), C_TILE);
     draw_text(&font_med, bx + U(20), yi + U(10), lab, C_TXT, sc);
-    draw_text(&font_small, bx + U(20), yi + U(10) + font_med.ch * sc + U(2), desc, C_DIM, sc);
+    draw_text(&font_small, bx + U(20), yi + U(10) + font_med.ch * sc / 10 + U(2), desc, C_DIM, sc);
     if (i == 0) {
       char t[60] = "<  "; INTN d;
       for (d = 0; d < nall; d++) if (seq(cfg.e[all[d].sidx].key, cfg.def)) { char nm[40]; fit(&font_small, disp_name(all[d]), U(220), nm); scat(t, nm); break; }
@@ -346,7 +368,7 @@ static void draw_settings(INTN frow, INTN fcol, int renaming, const char *rbuf, 
   }
   { INTN sy = y0 + NROWS * (RH + G);
     draw_text(&font_med, bx + U(6), sy + U(4), "Edit operating systems", C_TXT, sc);
-    draw_text(&font_small, bx + U(6), sy + U(4) + font_med.ch * sc + U(2), "Pencil renames. Eye hides. Arrows reorder.", C_DIM, sc); }
+    draw_text(&font_small, bx + U(6), sy + U(4) + font_med.ch * sc / 10 + U(2), "Pencil renames. Eye hides. Arrows reorder.", C_DIM, sc); }
   for (k = 0; k < nall; k++) {
     VRow v = all[k]; INTN ey = y0 + NROWS * (RH + G) + U(72) + k * (ERH + EG), si = v.sidx, hid = cfg.e[si].hidden, rx = bx + cw - U(8) - U(36);
     int isf = (frow == NROWS + k), ren = isf && renaming;
@@ -363,10 +385,10 @@ static void draw_settings(INTN frow, INTN fcol, int renaming, const char *rbuf, 
       char t[40] = ""; scat(t, rbuf); scat(t, "_");
       fill_rrect(ix, ey + U(7), iw, ERH - U(14), (ERH - U(14)) / 2, C_ACC);
       fill_rrect(ix + U(2), ey + U(9), iw - U(4), ERH - U(18), (ERH - U(18)) / 2, ct->field);
-      draw_text(&font_small, ix + U(16), ey + (ERH - font_small.ch * sc) / 2, t, C_TXT, sc);
+      draw_text(&font_small, ix + U(16), ey + (ERH - font_small.ch * sc / 10) / 2, t, C_TXT, sc);
     } else {
       fit(&font_med, disp_name(v), cw - U(56) - U(180), nm);
-      draw_text(&font_med, bx + U(56), ey + (ERH - font_med.ch * sc) / 2, nm, hid ? ct->hidden : C_TXT, sc);
+      draw_text(&font_med, bx + U(56), ey + (ERH - font_med.ch * sc / 10) / 2, nm, hid ? ct->hidden : C_TXT, sc);
     }
     cbtn(rx - U(132), ey + U(8), U(36), C_BTN, ren ? I_CHECK : I_PENCIL, C_TXT, U(18), isf && fcol == 0, C_TILE);
     cbtn(rx - U(88), ey + U(8), U(36), hid ? C_BTN : C_ACC, hid ? I_EYEOFF : I_EYE, hid ? C_TXT : C_DARK, U(18), isf && fcol == 1, C_TILE);
@@ -463,9 +485,9 @@ static void draw_boot(const char *name, INTN pct) {
   gfx_noclip();
   paint_bg();
   draw_icon(m, m, U(64));
-  draw_text(&font_big, m + U(64) + U(18), m + (U(64) - font_big.ch * sc) / 2, APP_NAME, C_TXT, sc);
+  draw_text(&font_big, m + U(64) + U(18), m + (U(64) - font_big.ch * sc / 10) / 2, APP_NAME, C_TXT, sc);
   draw_text(&font_small, m, m + U(64) + U(28), "BOOTING", C_DIM, sc);
-  draw_text(&font_big, m, SH / 2 - font_big.ch * sc, name, C_TXT, sc * 2);
+  draw_text(&font_big, m, SH / 2 - font_big.ch * sc / 10, name, C_TXT, sc * 2);
   fill_rrect(m, by, w, bh, bh / 2, ct->track);
   if (pct > 0) fill_rrect(m, by, w * pct / 100, bh, bh / 2, C_TXT);
   gfx_flush();
@@ -511,7 +533,7 @@ EFI_STATUS efi_main(EFI_HANDLE image, EFI_SYSTEM_TABLE *st) {
   uefi_call_wrapper(BS->SetWatchdogTimer, 4, (UINTN)0, (UINT64)0, (UINTN)0, NULL);
   uefi_call_wrapper(ST->ConOut->EnableCursor, 2, ST->ConOut, FALSE);
   if (EFI_ERROR(gfx_init())) { Print(L"boot.R: no graphics output available.\n"); return EFI_UNSUPPORTED; }
-  sc = SH >= 1400 ? 2 : 1;
+  sc = ui_scale();
   settings_load(); theme_set(cfg.theme); scan_all(image); settings_sync();
   mouse_init();
   uefi_call_wrapper(BS->CreateEvent, 5, EVT_TIMER, TPL_APPLICATION, NULL, NULL, &tmr);
