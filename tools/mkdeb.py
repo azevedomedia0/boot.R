@@ -7,7 +7,7 @@ import gzip, hashlib, io, os, sys, tarfile, time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PK = f"{ROOT}/packaging"
-VERSION = "1.4.0"
+VERSION = "1.5.0"
 MAINTAINER = "Steven Azevedo <steven@azevedomedia.com>"
 NOW = int(os.environ.get("SOURCE_DATE_EPOCH", time.time()))
 efi_path, out = sys.argv[1], sys.argv[2]
@@ -17,13 +17,11 @@ def gz(b): return gzip.compress(b, 9, mtime=0)
 
 CHANGELOG = f"""boot-r ({VERSION}) unstable; urgency=low
 
-  * Automatically hide Slot B / fallback entries for immutable systems from main menu.
-  * Mouse and trackpad support, including Synaptics I2C trackpads.
-  * Scroll bar in Settings; sharper text and distro logos on high-DPI screens.
-  * Booting a system no longer shows the splash screen first.
-  * Pop!_OS and other EFI-stub kernels boot with their command line and initramfs.
+  * Themes with photo backdrops: Classic, Mist and Sandstorm.
+  * Arch Linux detection for loaders, UKIs and EFISTUB kernels.
+  * Flatpak EFI build includes the backdrop photo sources.
 
- -- {MAINTAINER}  Sun, 18 Oct 2026 12:00:00 +0000
+ -- {MAINTAINER}  Fri, 04 Dec 2026 17:00:00 +0000
 """.encode()
 
 files = {  # path in package -> (mode, content)
