@@ -6,8 +6,8 @@
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>GPL-3.0-or-later</project_license>
   <developer id="io.github.azevedomedia0"><name>Steven Azevedo</name></developer>
-  <url type="homepage">https://github.com/azevedomedia0/boot.R</url>
-  <url type="bugtracker">https://github.com/azevedomedia0/boot.R/issues</url>
+  <url type="homepage">https://gitlab.com/azevedomedia/boot.r</url>
+  <url type="bugtracker">https://gitlab.com/azevedomedia/boot.r/-/issues</url>
   <description>
     <p>boot.R is a small boot manager for UEFI computers. At power-on it scans your drives for installed operating systems and shows them as large, labelled tiles you can pick with the arrow keys, then starts the one you choose.</p>
     <p>You can set a default system and an auto-boot countdown, rename, hide and reorder entries, and jump to the firmware setup screen. It is a single self-contained file with no dependencies.</p>
