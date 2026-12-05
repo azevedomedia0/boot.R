@@ -7,7 +7,7 @@ import gzip, hashlib, io, os, sys, tarfile, time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PK = f"{ROOT}/packaging"
-VERSION = "1.5.1"
+VERSION = "1.5.0"
 MAINTAINER = "Steven Azevedo <steven@azevedomedia.com>"
 NOW = int(os.environ.get("SOURCE_DATE_EPOCH", time.time()))
 efi_path, out = sys.argv[1], sys.argv[2]
