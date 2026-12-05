@@ -5,7 +5,9 @@
 [![release](https://gitlab.com/azevedomedia/boot.r/-/badges/release.svg)](https://gitlab.com/azevedomedia/boot.r/-/releases)
 [![licence: GPL-3.0-or-later](https://img.shields.io/badge/licence-GPL--3.0--or--later-blue.svg)](LICENSE)
 
-> **Use at your own risk.** A boot manager runs before your operating system. boot.R has been tested in QEMU/OVMF, not on real hardware. Keep a live USB, and try it from a USB stick (`make image`) before installing it to your internal drive.
+<p style="background-color:#ffeb3b;color:#000;padding:12px 16px;border-radius:6px;">
+<strong>Use at your own risk.</strong> A boot manager runs before your operating system. boot.R has been tested in QEMU/OVMF, not on real hardware. Keep a live USB, and try it from a USB stick (<code>make image</code>) before installing it to your internal drive.
+</p>
 
 ![boot.R menu](docs/menu.png)
 
