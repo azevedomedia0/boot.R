@@ -77,9 +77,7 @@ The boot.R icon (`assets/boot.R.png`) is embedded two ways: as a pixel array in 
 - Secure Boot: the app is unsigned.
 
 ## Screenshots
-| Settings | Boot splash |
-| --- | --- |
-| ![settings](docs/settings.png) | ![boot](docs/boot.png) |
+![settings](docs/settings.png)
 
 ## Licence
 boot.R is free software under the [GNU General Public License v3.0 or later](LICENSE). Copyright (C) 2026 Steven Azevedo.
