@@ -19,6 +19,9 @@
   <keywords><keyword>boot</keyword><keyword>bootloader</keyword><keyword>UEFI</keyword><keyword>dual boot</keyword></keywords>
   <provides><binary>boot-r-install</binary></provides>
   <releases>
+    <release version="1.5.1" date="2026-12-04">
+      <description><p>Polishes the Classic, Mist and Sandstorm themes: palettes matched to each photo backdrop, Classic uses a white selected logo instead of a highlight disc, Sandstorm uses a lighter circular selection, Mist gets a water-spray backdrop, and theme preview images are included.</p></description>
+    </release>
     <release version="1.5.0" date="2026-12-04">
       <description><p>Adds selectable themes with photo backdrops (Classic, Mist, Sandstorm), Arch Linux detection for loaders, UKIs and EFISTUB kernels, and fixes the Flatpak build so it includes those backdrop photos.</p></description>
     </release>
