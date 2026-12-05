@@ -7,7 +7,7 @@ import gzip, hashlib, io, os, sys, tarfile, time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PK = f"{ROOT}/packaging"
-VERSION = "1.5.2"
+VERSION = "1.5.3"
 MAINTAINER = "Steven Azevedo <steven@azevedomedia.com>"
 NOW = int(os.environ.get("SOURCE_DATE_EPOCH", time.time()))
 efi_path, out = sys.argv[1], sys.argv[2]
@@ -17,10 +17,11 @@ def gz(b): return gzip.compress(b, 9, mtime=0)
 
 CHANGELOG = f"""boot-r ({VERSION}) unstable; urgency=low
 
-  * Fix 2560x1440 layouts: Classic fits seven tiles; QHD-class modes match seven-up.
-  * Cap GOP mode selection at 2560x1440 so larger firmware modes are ignored.
+  * Sharper operating system titles and logos; new Bazzite logo.
+  * Use the monitor's native resolution, up to 3840x2160.
+  * Show a success window after boot-r-install; keep options across sudo.
 
- -- {MAINTAINER}  Fri, 04 Dec 2026 20:45:00 +0000
+ -- {MAINTAINER}  Sat, 05 Dec 2026 06:26:00 +0000
 """.encode()
 
 files = {  # path in package -> (mode, content)

@@ -1,3 +1,13 @@
+boot-r (1.5.3-1) unstable; urgency=medium
+
+  * Sharper operating system titles and logos: large titles use a 4x font set
+    and logos are rendered from vector artwork. Bazzite shows its own logo.
+  * Use the monitor's native resolution from its EDID, up to 3840x2160.
+  * boot-r-install opens a "boot.r successfully completed" terminal window,
+    and keeps its options when it restarts itself with sudo.
+
+ -- Steven Azevedo <steven@azevedomedia.com>  Sat, 05 Dec 2026 06:26:00 +0000
+
 boot-r (1.5.2-1) unstable; urgency=medium
 
   * Fix 2560x1440 layouts: Classic fits seven tiles; QHD-class modes match
