@@ -79,6 +79,10 @@ The boot.R icon (`assets/boot.R.png`) is embedded two ways: as a pixel array in 
 ## Screenshots
 ![settings](docs/settings.png)
 
+| Mist | Sandstorm |
+| --- | --- |
+| ![Mist theme](docs/preview-mist.png) | ![Sandstorm theme](docs/preview-sandstorm.png) |
+
 ## Licence
 boot.R is free software under the [GNU General Public License v3.0 or later](LICENSE). Copyright (C) 2026 Steven Azevedo.
 
