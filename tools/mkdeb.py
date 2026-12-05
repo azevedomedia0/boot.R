@@ -7,7 +7,7 @@ import gzip, hashlib, io, os, sys, tarfile, time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PK = f"{ROOT}/packaging"
-VERSION = "1.5.0"
+VERSION = "1.5.1"
 MAINTAINER = "Steven Azevedo <steven@azevedomedia.com>"
 NOW = int(os.environ.get("SOURCE_DATE_EPOCH", time.time()))
 efi_path, out = sys.argv[1], sys.argv[2]
@@ -17,11 +17,11 @@ def gz(b): return gzip.compress(b, 9, mtime=0)
 
 CHANGELOG = f"""boot-r ({VERSION}) unstable; urgency=low
 
-  * Themes with photo backdrops: Classic, Mist and Sandstorm.
-  * Arch Linux detection for loaders, UKIs and EFISTUB kernels.
-  * Flatpak EFI build includes the backdrop photo sources.
+  * Classic/Mist/Sandstorm menu polish: palettes matched to photo backdrops.
+  * Classic white selection logos; Sandstorm circular highlight; Mist water backdrop.
+  * Theme preview images for the release notes.
 
- -- {MAINTAINER}  Fri, 04 Dec 2026 17:00:00 +0000
+ -- {MAINTAINER}  Fri, 04 Dec 2026 19:00:00 +0000
 """.encode()
 
 files = {  # path in package -> (mode, content)
@@ -62,7 +62,7 @@ Maintainer: {MAINTAINER}
 Installed-Size: {installed_kib}
 Depends: efibootmgr
 Section: admin
-Homepage: https://github.com/azevedomedia0/boot.R
+Homepage: https://gitlab.com/azevedomedia/boot.r
 Priority: optional
 Description: graphical UEFI boot manager
  boot.R is a small boot manager for UEFI computers. It scans your drives for

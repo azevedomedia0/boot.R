@@ -1,2 +1,2 @@
 version=4
-https://github.com/azevedomedia0/boot.R/tags .*/v?(\d\S*)\.tar\.gz
+https://gitlab.com/azevedomedia/boot.r/-/tags .*/v?(\d\S*)\.tar\.gz

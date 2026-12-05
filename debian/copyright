@@ -1,6 +1,6 @@
 Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
 Upstream-Name: boot.R
-Source: https://github.com/azevedomedia0/boot.R
+Source: https://gitlab.com/azevedomedia/boot.r
 
 Files: *
 Copyright: 2026 Steven Azevedo

@@ -1,3 +1,11 @@
+boot-r (1.5.1-1) unstable; urgency=medium
+
+  * Classic/Mist/Sandstorm menu polish: palettes tuned to photo backdrops,
+    Classic white selection logos, Sandstorm circular highlight, Mist water
+    backdrop, and theme preview images.
+
+ -- Steven Azevedo <steven@azevedomedia.com>  Fri, 04 Dec 2026 19:00:00 +0000
+
 boot-r (1.5.0-1) unstable; urgency=medium
 
   * Themes with photo backdrops: Classic, Mist and Sandstorm.

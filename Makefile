@@ -40,7 +40,7 @@ bootR.img: bootR.efi tools/mkimage.py
 image: bootR.img
 
 # Debian package, for apt / software centres. Built without dpkg, so it works on macOS too.
-DEB := boot-r_1.5.0_amd64.deb
+DEB := boot-r_1.5.1_amd64.deb
 $(DEB): bootR.efi tools/mkdeb.py $(wildcard packaging/*) $(wildcard assets/icons/*)
 	python3 tools/mkdeb.py bootR.efi $@
 
