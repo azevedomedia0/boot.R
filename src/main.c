@@ -122,7 +122,7 @@ static void draw_menu_classic(INTN focus, INTN sel, INTN cd, VRow *all, INTN *vi
       hit_add(x, vy, tw, tw, H_TILE, i, 0);
       /* Selected: solid white logo (no highlight disc). Unselected: full-colour mark. */
       if (ic >= 0) {
-        if (on) draw_alpha(logos_hi[ic], 128, lx, ly, isz, 0xffffff);
+        if (on) draw_alpha(logos_hi[ic], LOGO_HI, lx, ly, isz, 0xffffff);
         else draw_logo((int)ic, lx, ly, isz);
       } else draw_mask(ents[v.ent].kind == 1 ? I_CPU : I_DISK, lx, ly, isz, on ? 0xffffff : C_TXT);
     }
@@ -166,11 +166,11 @@ static INTN row_x0(INTN n, INTN cell, INTN pitch, INTN vx, INTN vw, INTN sel) {
 static void glyph(INTN ent, INTN x, INTN y, INTN size, int mono) {
   INTN ic = ents[ent].icon;
   if (ic < 0) { draw_mask(ents[ent].kind == 1 ? I_CPU : I_DISK, x, y, size, mono ? C_TXT : C_DIM); return; }
-  if (mono) draw_alpha(logos_hi[ic], 128, x, y, size, 0xffffff);
+  if (mono) draw_alpha(logos_hi[ic], LOGO_HI, x, y, size, 0xffffff);
   else {
     UINT32 col = logo_col[ic];
-    if (((col >> 16) & 255) + ((col >> 8) & 255) + (col & 255) < 200) col = 0xa0a0a0;
-    draw_alpha(logos_hi[ic], 128, x, y, size, col);
+    if (((col >> 16) & 255) + ((col >> 8) & 255) + (col & 255) < 200) draw_alpha(logos_hi[ic], LOGO_HI, x, y, size, 0xa0a0a0);
+    else draw_logo((int)ic, x, y, size);
   }
 }
 

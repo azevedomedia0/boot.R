@@ -40,11 +40,13 @@ void paint_bg(void);
 #define C_DIM   (ct->dim)
 
 typedef struct Font Font;
-struct Font { INTN cw, ch; const UINT8 *data; const UINT8 *adv; const Font *hi; };  /* hi: native 2x glyphs */
+struct Font { INTN cw, ch; const UINT8 *data; const UINT8 *adv; const Font *hi; };  /* hi: the next size up */
 extern const Font font_small, font_med, font_big;
-extern const UINT32 *const logos[41];
+extern const Font font_big4;             /* fontbig.c */
+#define LOGO_HI 256                      /* side of the logos_hi masks, see logos2.c */
 extern const UINT8 *const logos_hi[41];
 extern const UINT32 logo_col[41];
+extern const UINT32 *const logos_art[41];  /* LOGO_HI x LOGO_HI ARGB for logos with several colours, else 0 */
 extern const UINT32 icon_bootr[128 * 128];
 extern const UINT8 *const masks[13];
 enum { I_LEFT, I_RIGHT, I_UP, I_DOWN, I_BACK, I_REFRESH, I_SETTINGS, I_PENCIL, I_CHECK, I_EYE, I_EYEOFF, I_CPU, I_DISK };

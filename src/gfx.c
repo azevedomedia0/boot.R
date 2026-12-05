@@ -14,9 +14,29 @@ static UINT32 isq(UINT32 n) {
   return r;
 }
 
-/* Largest mode the UI is laid out for. Firmware often lists bigger modes than the panel; stay at or under this. */
-#define MAX_W 2560
-#define MAX_H 1440
+/* Largest mode the UI is laid out for. */
+#define MAX_W 3840
+#define MAX_H 2160
+
+#if !defined(FORCE_W) || !defined(FORCE_H)
+/* The monitor's native resolution: the first detailed timing in its EDID. Returns 0 if the firmware has none. */
+static int native_size(UINT32 *w, UINT32 *h) {
+  EFI_GUID ids[2] = { EFI_EDID_ACTIVE_PROTOCOL_GUID, EFI_EDID_DISCOVERED_PROTOCOL_GUID };
+  int i;
+  for (i = 0; i < 2; i++) {
+    EFI_EDID_PROTOCOL *p = NULL;
+    const UINT8 *e;
+    if (EFI_ERROR(uefi_call_wrapper(BS->LocateProtocol, 3, &ids[i], NULL, (void **)&p))) continue;
+    if (!p || !p->Edid || p->SizeOfEdid < 128) continue;
+    e = p->Edid;
+    if (!e[54] && !e[55]) continue;            /* not a timing descriptor */
+    *w = e[56] | (UINT32)(e[58] & 0xf0) << 4;
+    *h = e[59] | (UINT32)(e[61] & 0xf0) << 4;
+    if (*w && *h) return 1;
+  }
+  return 0;
+}
+#endif
 
 EFI_STATUS gfx_init(void) {
   EFI_GUID g = EFI_GRAPHICS_OUTPUT_PROTOCOL_GUID;
@@ -31,6 +51,19 @@ EFI_STATUS gfx_init(void) {
     /* Test builds ask for an exact size. OVMF often has 1360x768 instead of 1366x768; pick the nearest
      * mode. Prefer widths divisible by 32: QEMU's VGA screendump shears on 1360x768 even when pitch==width. */
     INTN best_d = 0x7fffffff;
+#else
+    /* A mode other than the panel's own gets rescaled by the monitor, which blurs everything. So use the native
+     * size from the EDID. Without an EDID, trust the mode the firmware chose unless it is smaller than 1366x768,
+     * which is usually a fallback default rather than the panel's size. */
+    UINT32 lw = MAX_W, lh = MAX_H, nw, nh;
+    if (native_size(&nw, &nh)) {
+      if (nw < lw) lw = nw;
+      if (nh < lh) lh = nh;
+    } else {
+      UINT32 w = gop->Mode->Info->HorizontalResolution, h = gop->Mode->Info->VerticalResolution;
+      if (w >= 1366 && h >= 768 && w <= MAX_W && h <= MAX_H) goto chosen;
+      lw = 2560; lh = 1440;
+    }
 #endif
     for (i = 0; i < gop->Mode->MaxMode; i++) {
       UINTN sz; EFI_GRAPHICS_OUTPUT_MODE_INFORMATION *inf;
@@ -50,13 +83,15 @@ EFI_STATUS gfx_init(void) {
       }
 #else
       (void)pitch;
-      /* Prefer the largest mode that fits in 2560x1440 so QHD panels are not driven past native. */
-      if (w > MAX_W || h > MAX_H) continue;
+      if (w > lw || h > lh) continue;
       if ((UINT64)w * h > (UINT64)bw * bh) { bw = w; bh = h; best = i; }
 #endif
     }
-    /* If nothing fits under the cap, bw stays 0 and the firmware's current mode is kept. */
+    /* If nothing fits, bw stays 0 and the firmware's current mode is kept. */
   }
+#if !defined(FORCE_W) || !defined(FORCE_H)
+chosen:
+#endif
   if (bw && bh && best != gop->Mode->Mode) uefi_call_wrapper(gop->SetMode, 2, gop, best);
   /* Always trust the mode the firmware actually set; never invent a resolution. */
   SW = gop->Mode->Info->HorizontalResolution;
@@ -219,49 +254,75 @@ void stroke_rrect(INTN x, INTN y, INTN w, INTN h, INTN r, INTN t, UINT32 c) {
     }
 }
 
-/* Text scale is in tenths: 10 is 1x, 20 is 2x, 25 is 2.5x. From 1.5x up the glyphs come from the font's 2x set,
- * otherwise from the 1x set. Each glyph pixel maps to the nearest screen pixel, so text stays sharp at any scale. */
+/* Text scale is in tenths: 10 is 1x, 20 is 2x, 25 is 2.5x. Glyphs come from the smallest set at least that large (or
+ * the largest there is). At the set's own size they are copied as they are; otherwise each screen pixel averages the
+ * glyph pixels it covers, which keeps edges smooth and stroke widths even at in-between sizes like the 1.4x titles. */
 static const Font *glyphs(const Font *f, INTN sc, INTN *base) {
-  if (sc >= 15 && f->hi) { *base = 20; return f->hi; }
-  *base = 10; return f;
+  INTN b = 10;
+  while (sc > b && f->hi) { f = f->hi; b *= 2; }
+  *base = b; return f;
 }
 INTN text_w(const Font *f, const char *s, INTN sc) {
   INTN w = 0, b; const Font *g = glyphs(f, sc, &b);
-  for (; *s; s++) { int ch = (unsigned char)*s; if (ch < 32 || ch > 126) ch = '?'; w += g->adv[ch - 32] * sc / b; }
-  return w;
+  for (; *s; s++) { int ch = (unsigned char)*s; if (ch < 32 || ch > 126) ch = '?'; w += g->adv[ch - 32] * sc; }
+  return w / b;
+}
+
+/* Average coverage of one screen pixel. In units of 1/sc of a glyph pixel, glyph pixel i spans [i*sc, (i+1)*sc) and
+ * screen pixel d spans [d*b, (d+1)*b), so the overlaps are whole numbers and sum to b*b. */
+static UINT32 glyph_cov(const Font *g, const UINT8 *gl, INTN dx, INTN dy, INTN sc, INTN b) {
+  INTN x0 = dx * b, y0 = dy * b, x1 = x0 + b, y1 = y0 + b, i, j, sum = 0;
+  for (j = y0 / sc; j < g->ch && j * sc < y1; j++) {
+    INTN oh = ((j + 1) * sc < y1 ? (j + 1) * sc : y1) - (j * sc > y0 ? j * sc : y0);
+    for (i = x0 / sc; i < g->cw && i * sc < x1; i++) {
+      INTN ow = ((i + 1) * sc < x1 ? (i + 1) * sc : x1) - (i * sc > x0 ? i * sc : x0);
+      sum += gl[j * g->cw + i] * ow * oh;
+    }
+  }
+  return (UINT32)(sum / (b * b));
 }
 
 void draw_text(const Font *f, INTN x, INTN y, const char *s, UINT32 c, INTN sc) {
-  INTN b; const Font *g = glyphs(f, sc, &b);
+  INTN b, pen = 0; const Font *g = glyphs(f, sc, &b);
   for (; *s; s++) {
-    int ch = (unsigned char)*s; INTN gi, dx, dy, dw, dh; const UINT8 *gl;
+    int ch = (unsigned char)*s; INTN gi, gx, dx, dy, dw, dh; const UINT8 *gl;
     if (ch < 32 || ch > 126) ch = '?';
     gi = ch - 32; gl = g->data + gi * g->cw * g->ch;
-    dw = g->cw * sc / b; dh = g->ch * sc / b;
+    dw = (g->cw * sc + b - 1) / b; dh = (g->ch * sc + b - 1) / b;
+    gx = x + pen / b;
     for (dy = 0; dy < dh; dy++) for (dx = 0; dx < dw; dx++) {
-      UINT8 a = gl[(dy * b / sc) * g->cw + dx * b / sc];
-      if (a) px(x + dx, y + dy, c, a);
+      UINT32 a = sc == b ? gl[dy * g->cw + dx] : glyph_cov(g, gl, dx, dy, sc, b);
+      if (a) px(gx + dx, y + dy, c, a);
     }
-    x += g->adv[gi] * sc / b;
+    pen += g->adv[gi] * sc;    /* kept in fractions of a pixel, so letter spacing does not drift */
   }
 }
 
 static INTN cl(INTN v, INTN n) { return v < 0 ? 0 : v >= n ? n - 1 : v; }
 
-/* Draws an n x n alpha mask in colour c at size x size, bilinearly resampled. */
+/* Bilinear sample of an n x n mask at (fx, fy), in 1/256ths of a mask pixel. */
+static INTN sample(const UINT8 *m, INTN n, INTN fx, INTN fy) {
+  INTN x0 = fx >> 8, tx = fx & 255, y0 = fy >> 8, ty = fy & 255;
+  INTN xa = cl(x0, n), xb = cl(x0 + 1, n), ya = cl(y0, n), yb = cl(y0 + 1, n);
+  return (m[ya * n + xa] * (256 - tx) * (256 - ty) + m[ya * n + xb] * tx * (256 - ty) +
+          m[yb * n + xa] * (256 - tx) * ty + m[yb * n + xb] * tx * ty) >> 16;
+}
+
+/* Draws an n x n alpha mask in colour c at size x size. When shrinking, each pixel averages k x k samples so that
+ * thin parts of a large mask do not break up. */
 void draw_alpha(const UINT8 *m, INTN n, INTN x, INTN y, INTN size, UINT32 c) {
-  INTN i, j;
-  for (j = 0; j < size; j++) {
-    INTN fy = ((2 * j + 1) * n * 128) / size - 128, y0 = fy >> 8, ty = fy & 255;
-    INTN ya = cl(y0, n), yb = cl(y0 + 1, n);
+  INTN i, j, u, v, k, d;
+  if (size <= 0) return;
+  k = (n + size - 1) / size; d = size * k;
+  for (j = 0; j < size; j++)
     for (i = 0; i < size; i++) {
-      INTN fx = ((2 * i + 1) * n * 128) / size - 128, x0 = fx >> 8, tx = fx & 255;
-      INTN xa = cl(x0, n), xb = cl(x0 + 1, n);
-      INTN a = (m[ya * n + xa] * (256 - tx) * (256 - ty) + m[ya * n + xb] * tx * (256 - ty) +
-                m[yb * n + xa] * (256 - tx) * ty + m[yb * n + xb] * tx * ty) >> 16;
-      px(x + i, y + j, c, (UINT32)a);
+      INTN a = 0;
+      for (v = 0; v < k; v++) {
+        INTN fy = ((2 * (j * k + v) + 1) * n * 128) / d - 128;
+        for (u = 0; u < k; u++) a += sample(m, n, ((2 * (i * k + u) + 1) * n * 128) / d - 128, fy);
+      }
+      px(x + i, y + j, c, (UINT32)(a / (k * k)));
     }
-  }
 }
 void draw_mask(int icon, INTN x, INTN y, INTN size, UINT32 c) { draw_alpha(masks[icon], 48, x, y, size, c); }
 static void tex(UINT32 t, INTN *o) {
@@ -269,22 +330,33 @@ static void tex(UINT32 t, INTN *o) {
   o[0] = a; o[1] = (((t >> 16) & 255) * a) / 255; o[2] = (((t >> 8) & 255) * a) / 255; o[3] = ((t & 255) * a) / 255;
 }
 
+/* Draws an n x n ARGB image at size x size, resampled like draw_alpha, with premultiplied alpha. */
 void draw_image(const UINT32 *m, INTN n, INTN x, INTN y, INTN size) {
-  INTN i, j, k;
+  INTN i, j, u, v, c, k, d;
+  if (size <= 0) return;
+  k = (n + size - 1) / size; d = size * k;
   for (j = 0; j < size; j++) {
-    INTN fy = ((2 * j + 1) * n * 128) / size - 128, y0 = fy >> 8, ty = fy & 255;
-    INTN ya = cl(y0, n), yb = cl(y0 + 1, n);
     for (i = 0; i < size; i++) {
-      INTN fx = ((2 * i + 1) * n * 128) / size - 128, x0 = fx >> 8, tx = fx & 255;
-      INTN xa = cl(x0, n), xb = cl(x0 + 1, n);
-      INTN t00[4], t10[4], t01[4], t11[4], o[4];
-      tex(m[ya * n + xa], t00); tex(m[ya * n + xb], t10); tex(m[yb * n + xa], t01); tex(m[yb * n + xb], t11);
-      for (k = 0; k < 4; k++)
-        o[k] = (t00[k] * (256 - tx) * (256 - ty) + t10[k] * tx * (256 - ty) + t01[k] * (256 - tx) * ty + t11[k] * tx * ty) >> 16;
-      if (o[0] > 0 && x + i >= cx0 && y + j >= cy0 && x + i < cx1 && y + j < cy1) {
-        UINT32 *p = &bb[(y + j) * SW + x + i], d = *p;
+      INTN o[4] = { 0, 0, 0, 0 };
+      if (x + i < cx0 || y + j < cy0 || x + i >= cx1 || y + j >= cy1) continue;
+      for (v = 0; v < k; v++) {
+        INTN fy = ((2 * (j * k + v) + 1) * n * 128) / d - 128, y0 = fy >> 8, ty = fy & 255;
+        INTN ya = cl(y0, n), yb = cl(y0 + 1, n);
+        for (u = 0; u < k; u++) {
+          INTN fx = ((2 * (i * k + u) + 1) * n * 128) / d - 128, x0 = fx >> 8, tx = fx & 255;
+          INTN xa = cl(x0, n), xb = cl(x0 + 1, n);
+          INTN t00[4], t10[4], t01[4], t11[4];
+          tex(m[ya * n + xa], t00); tex(m[ya * n + xb], t10); tex(m[yb * n + xa], t01); tex(m[yb * n + xb], t11);
+          for (c = 0; c < 4; c++)
+            o[c] += (t00[c] * (256 - tx) * (256 - ty) + t10[c] * tx * (256 - ty) + t01[c] * (256 - tx) * ty +
+                     t11[c] * tx * ty) >> 16;
+        }
+      }
+      for (c = 0; c < 4; c++) o[c] /= k * k;
+      if (o[0] > 0) {
+        UINT32 *p = &bb[(y + j) * SW + x + i], q = *p;
         INTN ia = 255 - o[0];
-        INTN r = o[1] + (((d >> 16) & 255) * ia) / 255, g = o[2] + (((d >> 8) & 255) * ia) / 255, b = o[3] + ((d & 255) * ia) / 255;
+        INTN r = o[1] + (((q >> 16) & 255) * ia) / 255, g = o[2] + (((q >> 8) & 255) * ia) / 255, b = o[3] + ((q & 255) * ia) / 255;
         if (r > 255) { r = 255; }
         if (g > 255) { g = 255; }
         if (b > 255) { b = 255; }
@@ -294,10 +366,10 @@ void draw_image(const UINT32 *m, INTN n, INTN x, INTN y, INTN size) {
   }
 }
 
-/* Past 64 px the 64x64 logos would be stretched and soft, so use the 128x128 masks (see tools/mklogos.py). */
+/* All sizes come from the LOGO_HI images (see tools/mklogos.py); the draw functions average them down. */
 void draw_logo(int idx, INTN x, INTN y, INTN size) {
-  if (size > 64) draw_alpha(logos_hi[idx], 128, x, y, size, logo_col[idx]);
-  else draw_image(logos[idx], 64, x, y, size);
+  if (logos_art[idx]) draw_image(logos_art[idx], LOGO_HI, x, y, size);
+  else draw_alpha(logos_hi[idx], LOGO_HI, x, y, size, logo_col[idx]);
 }
 void draw_icon(INTN x, INTN y, INTN size) { draw_image(icon_bootr, 128, x, y, size); }
 
