@@ -1,4 +1,4 @@
-# boot.R: a standalone UEFI boot manager
+# boot.R: a standalone UEFI bootloader
 
 <img src="assets/boot.R.png" width="128" align="right" alt="boot.R icon">
 
