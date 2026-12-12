@@ -9,7 +9,7 @@ CFLAGS  := -std=gnu11 -O2 -Wall -ffreestanding -fshort-wchar -fno-stack-protecto
            -mno-red-zone -mno-stack-arg-probe -fno-builtin -fno-tree-loop-distribute-patterns -fno-asynchronous-unwind-tables -fno-ident
 LDFLAGS := -nostdlib -Wl,--subsystem,10 -Wl,-e,efi_main -Wl,--image-base,0x100000 -Wl,--file-alignment,512 \
            -Wl,--section-alignment,4096 -Wl,--gc-sections -Wl,--no-insert-timestamp -s
-OBJS    := src/main.o src/gfx.o src/store.o src/mouse.o src/hid.o src/i2chid.o src/assets.o src/logos2.o src/icon.o src/rt.o assets/bootR.res.o
+OBJS    := src/main.o src/gfx.o src/store.o src/mouse.o src/hid.o src/i2chid.o src/assets.o src/logos2.o src/fontbig.o src/icon.o src/rt.o src/bgimg.o src/bgmetal.o src/bgsand.o assets/bootR.res.o
 WINDRES ?= $(subst gcc,windres,$(CC))
 # For `make demo` (needs qemu-system-x86_64 and an x86_64 UEFI firmware image)
 QEMU    ?= qemu-system-x86_64
@@ -40,7 +40,7 @@ bootR.img: bootR.efi tools/mkimage.py
 image: bootR.img
 
 # Debian package, for apt / software centres. Built without dpkg, so it works on macOS too.
-DEB := boot-r_1.4.0_amd64.deb
+DEB := boot-r_1.5.3_amd64.deb
 $(DEB): bootR.efi tools/mkdeb.py $(wildcard packaging/*) $(wildcard assets/icons/*)
 	python3 tools/mkdeb.py bootR.efi $@
 
@@ -67,8 +67,13 @@ demo: esp
 	$(QEMU) -m 512 -bios $(OVMF) -drive file=fat:rw:esp,format=raw -device VGA -display cocoa 2>/dev/null || \
 	$(QEMU) -m 512 -bios $(OVMF) -drive file=fat:rw:esp,format=raw -device VGA
 
+# clean removes build output only. The packages (boot-r_*.deb, *.flatpak, release zips) are kept;
+# distclean removes them too, so they are never deleted by accident.
 clean:
 	rm -f src/*.o assets/*.o bootR.efi
-	rm -rf esp dist bootR.img boot-r_*.deb build-flatpak .flatpak-builder
+	rm -rf esp dist bootR.img build-flatpak .flatpak-builder
 
-.PHONY: all dist image deb flatpak esp demo clean
+distclean: clean
+	rm -f boot-r_*.deb bootR-*-uefi.zip SHA256SUMS
+
+.PHONY: all dist image deb flatpak esp demo clean distclean

@@ -3,7 +3,7 @@
 boot-r-install \- install the boot.R UEFI boot manager
 .SH SYNOPSIS
 .B boot-r-install
-[\fB\-\-esp\fR \fIMOUNTPOINT\fR] [\fB\-\-uninstall\fR] [\fB\-\-pause\fR] [\fB\-\-help\fR]
+[\fB\-\-esp\fR \fIMOUNTPOINT\fR] [\fB\-\-uninstall\fR] [\fB\-\-pause\fR] [\fB\-\-no\-window\fR] [\fB\-\-help\fR]
 .SH DESCRIPTION
 Copies the boot.R UEFI application to \fIEFI/bootR/\fR on the EFI System Partition and registers it with
 \fBefibootmgr\fR(8) as the first boot entry. Existing boot entries are not modified. Installing the package
@@ -15,6 +15,10 @@ Use this mounted EFI System Partition instead of detecting one at /boot/efi, /ef
 .TP
 .B \-\-pause
 Wait for Enter before exiting, so a terminal opened by the desktop launcher stays visible.
+.TP
+.B \-\-no\-window
+Do not open a terminal window saying "boot.r successfully completed" after installing. By default one opens on
+the desktop of the user who ran the command; without a desktop session the message is only printed.
 .TP
 .B \-\-uninstall
 Delete the "boot.R" boot entry and the \fIEFI/bootR/\fR directory.

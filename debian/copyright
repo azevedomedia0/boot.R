@@ -1,6 +1,6 @@
 Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
 Upstream-Name: boot.R
-Source: https://github.com/azevedomedia0/boot.R
+Source: https://gitlab.com/azevedomedia/boot.r
 
 Files: *
 Copyright: 2026 Steven Azevedo
@@ -15,10 +15,14 @@ Files: debian/*
 Copyright: 2026 Steven Azevedo
  Brand logos: Simple Icons contributors (https://simpleicons.org). The logos remain trademarks
  of their respective owners and are shown only to identify the operating systems they belong to.
+ Bazzite logo: from the Bazzite press kit, https://github.com/ublue-os/bazzite (Apache-2.0).
  UI icons: Lucide Contributors and Cole Bemis (Feather).
-License: GPL-3+ and CC0-1.0 and ISC
+License: GPL-3+ and CC0-1.0 and ISC and Apache-2.0
  Simple Icons is released under CC0-1.0:
  https://creativecommons.org/publicdomain/zero/1.0/legalcode
+ .
+ The Bazzite logo is licensed under the Apache License, Version 2.0. On Debian systems the
+ full text is in /usr/share/common-licenses/Apache-2.0.
  .
  Lucide icons: ISC License.
  Copyright (c) for portions of Lucide are held by Cole Bemis 2013-2022 as part of Feather (MIT).

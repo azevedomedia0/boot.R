@@ -1,12 +1,15 @@
-src/*.o
-assets/*.o
-bootR.efi
-esp/
-dist/
-bootR.img
+# Build outputs: these go in the release, not the repository
+*.o
+*.efi
+*.img
 *.deb
-.DS_Store
+*.flatpak
+*.zip
+*.sha256
+dist/
+esp/
 build-flatpak/
 .flatpak-builder/
-*.flatpak
-*.sha256
+debian/.debhelper/
+debian/boot-r/
+.DS_Store

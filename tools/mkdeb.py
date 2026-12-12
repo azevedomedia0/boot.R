@@ -7,7 +7,7 @@ import gzip, hashlib, io, os, sys, tarfile, time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PK = f"{ROOT}/packaging"
-VERSION = "1.4.0"
+VERSION = "1.5.3"
 MAINTAINER = "Steven Azevedo <steven@azevedomedia.com>"
 NOW = int(os.environ.get("SOURCE_DATE_EPOCH", time.time()))
 efi_path, out = sys.argv[1], sys.argv[2]
@@ -17,13 +17,11 @@ def gz(b): return gzip.compress(b, 9, mtime=0)
 
 CHANGELOG = f"""boot-r ({VERSION}) unstable; urgency=low
 
-  * Automatically hide Slot B / fallback entries for immutable systems from main menu.
-  * Mouse and trackpad support, including Synaptics I2C trackpads.
-  * Scroll bar in Settings; sharper text and distro logos on high-DPI screens.
-  * Booting a system no longer shows the splash screen first.
-  * Pop!_OS and other EFI-stub kernels boot with their command line and initramfs.
+  * Sharper operating system titles and logos; new Bazzite logo.
+  * Use the monitor's native resolution, up to 3840x2160.
+  * Show a success window after boot-r-install; keep options across sudo.
 
- -- {MAINTAINER}  Sun, 18 Oct 2026 12:00:00 +0000
+ -- {MAINTAINER}  Sat, 05 Dec 2026 06:26:00 +0000
 """.encode()
 
 files = {  # path in package -> (mode, content)
@@ -64,7 +62,7 @@ Maintainer: {MAINTAINER}
 Installed-Size: {installed_kib}
 Depends: efibootmgr
 Section: admin
-Homepage: https://github.com/azevedomedia0/boot.R
+Homepage: https://gitlab.com/azevedomedia/boot.r
 Priority: optional
 Description: graphical UEFI boot manager
  boot.R is a small boot manager for UEFI computers. It scans your drives for

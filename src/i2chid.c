@@ -296,7 +296,7 @@ int i2chid_poll(INTN *dx, INTN *dy, int *left, int *tap, INTN *wheel) {
   nrep++;
   { INTN rx = hid_get(rep, rl, &fx), ry = hid_get(rep, rl, &fy), a, b;
     a = iabs(rx); b = iabs(ry);
-    *dx = rx * (1 + (a > 48 ? 48 : a) / 12) * (SH >= 1400 ? 2 : 1); *dy = ry * (1 + (b > 48 ? 48 : b) / 12) * (SH >= 1400 ? 2 : 1); }
+    *dx = rx * (1 + (a > 48 ? 48 : a) / 12) * ui_scale() / 10; *dy = ry * (1 + (b > 48 ? 48 : b) / 12) * ui_scale() / 10; }
   *left = fb.size ? (int)(hid_get(rep, rl, &fb) & 1) : 0;
   return 1;
 }

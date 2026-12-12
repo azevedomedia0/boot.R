@@ -6,8 +6,8 @@
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>GPL-3.0-or-later</project_license>
   <developer id="io.github.azevedomedia0"><name>Steven Azevedo</name></developer>
-  <url type="homepage">https://github.com/azevedomedia0/boot.R</url>
-  <url type="bugtracker">https://github.com/azevedomedia0/boot.R/issues</url>
+  <url type="homepage">https://gitlab.com/azevedomedia/boot.r</url>
+  <url type="bugtracker">https://gitlab.com/azevedomedia/boot.r/-/issues</url>
   <description>
     <p>boot.R is a small boot manager for UEFI computers. At power-on it scans your drives for installed operating systems and shows them as large, labelled tiles you can pick with the arrow keys, then starts the one you choose.</p>
     <p>You can set a default system and an auto-boot countdown, rename, hide and reorder entries, and jump to the firmware setup screen. It is a single self-contained file with no dependencies.</p>
@@ -19,6 +19,18 @@
   <keywords><keyword>boot</keyword><keyword>bootloader</keyword><keyword>UEFI</keyword><keyword>dual boot</keyword></keywords>
   <provides><binary>boot-r-install</binary></provides>
   <releases>
+    <release version="1.5.3" date="2026-12-05">
+      <description><p>Operating system titles and logos are sharper, Bazzite shows its own logo, the menu uses the monitor's native resolution, up to 3840x2160, and the installer opens a success window when it finishes.</p></description>
+    </release>
+    <release version="1.5.2" date="2026-12-04">
+      <description><p>Fixes 2560x1440 displays: Classic can show seven tiles without clipping, QHD-class modes use the seven-up layout, and GOP modes larger than 2560x1440 are ignored.</p></description>
+    </release>
+    <release version="1.5.1" date="2026-12-04">
+      <description><p>Polishes the Classic, Mist and Sandstorm themes: palettes matched to each photo backdrop, Classic uses a white selected logo instead of a highlight disc, Sandstorm uses a lighter circular selection, Mist gets a water-spray backdrop, and theme preview images are included.</p></description>
+    </release>
+    <release version="1.5.0" date="2026-12-04">
+      <description><p>Adds selectable themes with photo backdrops (Classic, Mist, Sandstorm), Arch Linux detection for loaders, UKIs and EFISTUB kernels, and fixes the Flatpak build so it includes those backdrop photos.</p></description>
+    </release>
     <release version="1.4.0" date="2026-10-21">
       <description><p>Automatically hides Slot B / fallback boot entries for immutable Linux systems from the main bootloader menu by default, keeping them accessible in Settings.</p></description>
     </release>

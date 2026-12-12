@@ -1,3 +1,37 @@
+boot-r (1.5.3-1) unstable; urgency=medium
+
+  * Sharper operating system titles and logos: large titles use a 4x font set
+    and logos are rendered from vector artwork. Bazzite shows its own logo.
+  * Use the monitor's native resolution from its EDID, up to 3840x2160.
+  * boot-r-install opens a "boot.r successfully completed" terminal window,
+    and keeps its options when it restarts itself with sudo.
+
+ -- Steven Azevedo <steven@azevedomedia.com>  Sat, 05 Dec 2026 06:26:00 +0000
+
+boot-r (1.5.2-1) unstable; urgency=medium
+
+  * Fix 2560x1440 layouts: Classic fits seven tiles; QHD-class modes match
+    seven-up sizing.
+  * Cap GOP mode selection at 2560x1440 so larger firmware modes are ignored.
+
+ -- Steven Azevedo <steven@azevedomedia.com>  Fri, 04 Dec 2026 20:45:00 +0000
+
+boot-r (1.5.1-1) unstable; urgency=medium
+
+  * Classic/Mist/Sandstorm menu polish: palettes tuned to photo backdrops,
+    Classic white selection logos, Sandstorm circular highlight, Mist water
+    backdrop, and theme preview images.
+
+ -- Steven Azevedo <steven@azevedomedia.com>  Fri, 04 Dec 2026 19:00:00 +0000
+
+boot-r (1.5.0-1) unstable; urgency=medium
+
+  * Themes with photo backdrops: Classic, Mist and Sandstorm.
+  * Arch Linux detection for loaders, UKIs and EFISTUB kernels.
+  * Flatpak EFI build includes the backdrop photo sources.
+
+ -- Steven Azevedo <steven@azevedomedia.com>  Fri, 04 Dec 2026 17:00:00 +0000
+
 boot-r (1.4.0-1) unstable; urgency=medium
 
   * Automatically hide Slot B / fallback boot options for immutable Linux
