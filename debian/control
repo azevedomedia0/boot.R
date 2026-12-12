@@ -21,4 +21,6 @@ Description: graphical UEFI boot manager
  .
  Installing this package copies the files into place only. Run
  "sudo boot-r-install" to add boot.R to the EFI System Partition as the first
- boot entry. It is unsigned, so Secure Boot must be off.
+ boot entry. The EFI binary is Authenticode-signed. With Secure Boot on,
+ the installer enrolls the boot.R certificate through MokManager when shim
+ is available.

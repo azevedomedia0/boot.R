@@ -12,6 +12,8 @@ override_dh_auto_clean:
 
 override_dh_auto_install:
 	install -Dm644 bootR.efi debian/boot-r/usr/share/boot-r/bootR.efi
+	install -Dm644 assets/boot-r-sb.crt debian/boot-r/usr/share/boot-r/boot-r-sb.crt
+	install -Dm644 assets/boot-r-sb.cer debian/boot-r/usr/share/boot-r/boot-r-sb.cer
 	install -Dm755 packaging/boot-r-install debian/boot-r/usr/sbin/boot-r-install
 	install -Dm644 packaging/io.bootr.BootR.desktop debian/boot-r/usr/share/applications/io.bootr.BootR.desktop
 	install -Dm644 packaging/io.bootr.BootR.metainfo.xml debian/boot-r/usr/share/metainfo/io.bootr.BootR.metainfo.xml

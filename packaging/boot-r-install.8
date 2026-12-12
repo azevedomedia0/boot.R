@@ -23,6 +23,6 @@ the desktop of the user who ran the command; without a desktop session the messa
 .B \-\-uninstall
 Delete the "boot.R" boot entry and the \fIEFI/bootR/\fR directory.
 .SH NOTES
-Requires root and a system booted in UEFI mode. boot.R is not signed, so Secure Boot must be disabled.
+Requires root and a system booted in UEFI mode. boot.R is Authenticode-signed. With Secure Boot enabled, the installer starts it through shim when shim is installed, and queues the boot.R certificate for MokManager enrollment.
 .SH SEE ALSO
 .BR efibootmgr (8)

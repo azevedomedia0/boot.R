@@ -30,20 +30,22 @@ static void fit(const Font *f, const char *s, INTN maxw, char *out) {
 static int narrow_screen(void) { return SW <= 1024; }
 /* QHD-class modes (2560x1440 and near-misses firmware reports) show exactly seven Mist/Sandstorm tiles. */
 static int seven_up(void) { return SW >= 2500 && SW <= 2560 && SH >= 1400 && SH <= 1440; }
+/* 4K-class modes that fit a 3840x2160 panel, including 3200x1800 and 3840x2160. */
+static int uhd_screen(void) { return SW >= 3200 && SW <= 3840 && SH >= 1800 && SH <= 2160; }
 /* Mist tile size (glass square). */
 static INTN mist_tile(void) {
   int big = SW >= 1280 && !seven_up();
-  return narrow_screen() ? U(88) : seven_up() ? U(134) : big ? U(128) : U(100);
+  return narrow_screen() ? U(88) : seven_up() ? U(134) : uhd_screen() ? U(140) : big ? U(128) : U(100);
 }
 /* Sandstorm tile / logo / pitch; Classic reuses these so circles match the dune theme's squares. */
 static INTN sandstorm_tile(void) {
-  return narrow_screen() ? U(90) : seven_up() ? U(140) : U(132);
+  return narrow_screen() ? U(90) : seven_up() ? U(140) : uhd_screen() ? U(148) : U(132);
 }
 static INTN sandstorm_logo(void) {
-  return narrow_screen() ? U(60) : seven_up() ? U(94) : U(88);
+  return narrow_screen() ? U(60) : seven_up() ? U(94) : uhd_screen() ? U(100) : U(88);
 }
 static INTN sandstorm_pitch(void) {
-  return narrow_screen() ? U(106) : seven_up() ? U(156) : U(148);
+  return narrow_screen() ? U(106) : seven_up() ? U(156) : uhd_screen() ? U(168) : U(148);
 }
 
 static void chip(INTN ent, INTN x, INTN y, INTN d, UINT32 chipcol, UINT32 maskcol, INTN isz) {
@@ -187,8 +189,8 @@ static void draw_menu_mist(INTN focus, INTN sel, INTN cd, VRow *all, INTN *vis, 
   /* From 1280 pixels wide the Mist tiles are larger; screens up to 1024 keep the narrow sizes. */
   int big = SW >= 1280 && !seven_up();
   INTN cell = mist_tile();  /* Mist keeps its own glass-square size */
-  INTN pitch = narrow_screen() ? U(100) : seven_up() ? U(156) : big ? U(148) : U(116);
-  INTN isz = narrow_screen() ? U(56) : seven_up() ? U(86) : big ? U(82) : U(64), bs = U(44), m = U(40);
+  INTN pitch = narrow_screen() ? U(100) : seven_up() ? U(156) : uhd_screen() ? U(164) : big ? U(148) : U(116);
+  INTN isz = narrow_screen() ? U(56) : seven_up() ? U(86) : uhd_screen() ? U(92) : big ? U(82) : U(64), bs = U(44), m = U(40);
   INTN bd = U(56), bg_ = U(24), tsc = sc * 14 / 10, ic = U(28);  /* larger under-row controls and title */
   INTN cap = font_big.ch * tsc / 10;
   INTN blk = cell + U(28) + bd + U(22) + cap, cy = (SH - blk) / 2 - U(16);
