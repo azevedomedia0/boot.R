@@ -13,3 +13,5 @@ build-flatpak/
 debian/.debhelper/
 debian/boot-r/
 .DS_Store
+keys/
+*.key

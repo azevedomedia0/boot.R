@@ -18,6 +18,7 @@ Needs only a mingw-w64 cross compiler. It produces a PE32+ EFI application, so i
 ```
 brew install mingw-w64                      # Debian/Ubuntu: sudo apt install gcc-mingw-w64-x86-64
 make                                        # -> bootR.efi (about 33 MB with photo themes, no dependencies)
+make sign                                   # Authenticode-sign bootR.efi with keys/boot-r-sb.key
 make image                                  # -> bootR.img, a 64 MiB USB-ready disk image (GPT + FAT32 ESP)
 make dist                                   # -> dist/EFI/BOOT/BOOTX64.EFI, to copy onto an existing FAT32 stick
 make deb                                    # -> boot-r_1.5.3_amd64.deb (Debian/Ubuntu package)
@@ -25,7 +26,7 @@ make flatpak                                # builds and installs the Flatpak (L
 make demo                                   # run in QEMU + OVMF with fake systems (needs qemu)
 ```
 ## Write the USB image
-`bootR.img` boots on any x86_64 UEFI machine (turn Secure Boot off). It erases the stick. Pick the disk carefully:
+`bootR.img` boots on any x86_64 UEFI machine. With Secure Boot on, enroll `assets/boot-r-sb.cer` first (or turn Secure Boot off). It erases the stick. Pick the disk carefully:
 ```
 diskutil list                               # find the stick, e.g. /dev/disk4 (check the size!)
 diskutil unmountDisk /dev/disk4
@@ -34,7 +35,7 @@ sudo dd if=bootR.img of=/dev/rdisk4 bs=4m && diskutil eject /dev/disk4     # Lin
 Or use balenaEtcher / Raspberry Pi Imager and choose `bootR.img`. Then pick the stick in your firmware's boot menu (F12, F8, Esc or Option, depending on the vendor).
 
 ## Install
-**Debian / Ubuntu (recommended):** download `boot-r_1.5.3_amd64.deb` from the [latest release](https://gitlab.com/azevedomedia/boot.r/-/releases/permalink/latest), then `sudo apt install ./boot-r_1.5.3_amd64.deb`, turn Secure Boot off, and run `sudo boot-r-install`. Installing the package changes nothing on its own; the command adds boot.R to your EFI partition, then opens a terminal window saying "boot.r successfully completed". `sudo boot-r-install --uninstall` removes it, and so does removing the package.
+**Debian / Ubuntu (recommended):** download `boot-r_1.5.3_amd64.deb` from the [latest release](https://gitlab.com/azevedomedia/boot.r/-/releases/permalink/latest), then `sudo apt install ./boot-r_1.5.3_amd64.deb` and run `sudo boot-r-install`. Installing the package changes nothing on its own; the command adds boot.R to your EFI partition, then opens a terminal window saying "boot.r successfully completed". With Secure Boot on, it starts boot.R through the distribution shim and asks you to enroll `boot-r-sb.cer`; confirm that enrollment in MokManager on the next reboot. `sudo boot-r-install --uninstall` removes it, and so does removing the package.
 
 **Flatpak (self-hosted, optional):** download `boot-r.flatpak` from the [latest release](https://gitlab.com/azevedomedia/boot.r/-/releases/permalink/latest), then `flatpak install --user ./boot-r.flatpak` and open boot.R from the app menu. A sandbox cannot write to the EFI partition, so it asks the host to run the installer through `flatpak-spawn --host` and `pkexec`. That needs the `org.freedesktop.Flatpak` permission (Flathub does not accept it), plus `efibootmgr` and polkit on the host. Build it yourself with `make flatpak`.
 
@@ -75,8 +76,8 @@ The boot.R icon (`assets/boot.R.png`) is embedded two ways: as a pixel array in 
 - Detected systems: other `\EFI\<dir>` loaders show with a disk icon. A volume with only a fallback `BOOTX64.EFI` shows as "Boot disk".
 - Immutable Linux operating systems (e.g. Bazzite, SteamOS): Slot B / Slot 2 options are automatically hidden from the main bootloader menu by default. They are listed in Settings ("Edit operating systems") where users can toggle the eye icon to make them visible on the main menu whenever needed.
 - Names are the distro folder name, not the version (Ubuntu, not Ubuntu 24.04). Rename in Settings.
-- ASCII text only, x86_64 only. The menu uses the monitor's native resolution (from its EDID), up to 3840x2160. If the firmware publishes no EDID, it keeps the firmware's mode when that is at least 1366x768 and otherwise picks the largest up to 2560x1440.
-- Secure Boot: the app is unsigned.
+- ASCII text only, x86_64 only. The menu uses the monitor's native resolution (from its EDID), up to 3840x2160, including 4K-class modes such as 3200x1800 and 3840x2160. If the firmware publishes no EDID, it keeps the firmware's mode when that is at least 1366x768 and at most 3840x2160; otherwise it picks the largest mode that fits in 3840x2160.
+- Secure Boot: `bootR.efi` is Authenticode-signed with the boot.R certificate (`assets/boot-r-sb.crt`). Firmware trusts that signature after the certificate is enrolled in the UEFI signature database, or when boot.R is started by shim after the certificate is enrolled as a Machine Owner Key. The private key is not in the repository. Microsoft has not signed this binary, so stock firmware will not accept it until the certificate is enrolled. Loaders that boot.R starts must themselves be acceptable to Secure Boot.
 
 ## Screenshots
 ![settings](docs/settings.png)

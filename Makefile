@@ -11,6 +11,9 @@ LDFLAGS := -nostdlib -Wl,--subsystem,10 -Wl,-e,efi_main -Wl,--image-base,0x10000
            -Wl,--section-alignment,4096 -Wl,--gc-sections -Wl,--no-insert-timestamp -s
 OBJS    := src/main.o src/gfx.o src/store.o src/mouse.o src/hid.o src/i2chid.o src/assets.o src/logos2.o src/fontbig.o src/icon.o src/rt.o src/bgimg.o src/bgmetal.o src/bgsand.o assets/bootR.res.o
 WINDRES ?= $(subst gcc,windres,$(CC))
+# Authenticode key for Secure Boot. Kept out of git; see keys/boot-r-sb.key.
+SIGN_KEY  ?= keys/boot-r-sb.key
+SIGN_CERT ?= assets/boot-r-sb.crt
 # For `make demo` (needs qemu-system-x86_64 and an x86_64 UEFI firmware image)
 QEMU    ?= qemu-system-x86_64
 OVMF    ?= $(firstword $(wildcard /opt/homebrew/share/qemu/edk2-x86_64-code.fd /usr/share/qemu/edk2-x86_64-code.fd /usr/share/ovmf/OVMF.fd))
@@ -26,6 +29,15 @@ assets/bootR.res.o: assets/bootR.rc assets/bootR.ico
 
 bootR.efi: $(OBJS)
 	$(CC) $(LDFLAGS) $(OBJS) -o $@
+	@if [ -f "$(SIGN_KEY)" ] && [ -f "$(SIGN_CERT)" ]; then \
+	  python3 tools/sign_efi.py --key "$(SIGN_KEY)" --cert "$(SIGN_CERT)" $@ $@; \
+	else \
+	  echo "bootR.efi left unsigned (no $(SIGN_KEY)); Secure Boot needs a signed build."; \
+	fi
+
+sign: bootR.efi
+	python3 tools/sign_efi.py --key "$(SIGN_KEY)" --cert "$(SIGN_CERT)" bootR.efi bootR.efi
+	python3 tools/sign_efi.py --verify --cert "$(SIGN_CERT)" bootR.efi
 
 # Copy dist/ to a FAT32 USB stick (or the ESP) and boot it: it is the removable-media fallback loader.
 dist: bootR.efi
@@ -76,4 +88,4 @@ clean:
 distclean: clean
 	rm -f boot-r_*.deb bootR-*-uefi.zip SHA256SUMS
 
-.PHONY: all dist image deb flatpak esp demo clean distclean
+.PHONY: all dist image deb flatpak esp demo clean distclean sign

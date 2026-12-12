@@ -21,6 +21,8 @@ modules:
     build-commands:
       - sh packaging/flatpak/build-efi.sh
       - install -Dm644 bootR.efi /app/share/boot-r/bootR.efi
+      - install -Dm644 assets/boot-r-sb.crt /app/share/boot-r/boot-r-sb.crt
+      - install -Dm644 assets/boot-r-sb.cer /app/share/boot-r/boot-r-sb.cer
       - install -Dm755 packaging/boot-r-install /app/share/boot-r/boot-r-install
       - install -Dm755 packaging/flatpak/boot-r-flatpak /app/bin/boot-r-flatpak
       - install -Dm644 packaging/flatpak/io.bootr.BootR.desktop /app/share/applications/io.bootr.BootR.desktop

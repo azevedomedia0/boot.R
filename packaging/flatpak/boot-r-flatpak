@@ -20,4 +20,4 @@ for tool in pkexec efibootmgr; do
   flatpak-spawn --host sh -c "command -v $tool" >/dev/null 2>&1 || fail "'$tool' is not installed on the host system. Install it with your package manager."
 done
 
-exec flatpak-spawn --host pkexec env BOOTR_EFI="$app/share/boot-r/bootR.efi" "$app/share/boot-r/boot-r-install" "$@"
+exec flatpak-spawn --host pkexec env BOOTR_EFI="$app/share/boot-r/bootR.efi" BOOTR_CERT="$app/share/boot-r/boot-r-sb.cer" "$app/share/boot-r/boot-r-install" "$@"

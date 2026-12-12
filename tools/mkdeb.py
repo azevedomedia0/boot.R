@@ -27,6 +27,8 @@ CHANGELOG = f"""boot-r ({VERSION}) unstable; urgency=low
 files = {  # path in package -> (mode, content)
     "usr/sbin/boot-r-install": (0o755, rd(f"{PK}/boot-r-install")),
     "usr/share/boot-r/bootR.efi": (0o644, rd(efi_path)),
+    "usr/share/boot-r/boot-r-sb.crt": (0o644, rd(f"{ROOT}/assets/boot-r-sb.crt")),
+    "usr/share/boot-r/boot-r-sb.cer": (0o644, rd(f"{ROOT}/assets/boot-r-sb.cer")),
     "usr/share/applications/io.bootr.BootR.desktop": (0o644, rd(f"{PK}/io.bootr.BootR.desktop")),
     "usr/share/metainfo/io.bootr.BootR.metainfo.xml": (0o644, rd(f"{PK}/io.bootr.BootR.metainfo.xml")),
     "usr/share/man/man8/boot-r-install.8.gz": (0o644, gz(rd(f"{PK}/boot-r-install.8"))),
@@ -72,7 +74,9 @@ Description: graphical UEFI boot manager
  .
  Installing this package copies the files into place only. Run
  "sudo boot-r-install" to add boot.R to the EFI System Partition as the first
- boot entry. It is unsigned, so Secure Boot must be off.
+ boot entry. The EFI binary is Authenticode-signed. With Secure Boot on,
+ the installer enrolls the boot.R certificate through MokManager when shim
+ is available.
 """.encode()
 md5s = "".join(f"{hashlib.md5(c).hexdigest()}  {p}\n" for p, (_, c) in sorted(files.items())).encode()
 control_tar = tar_bytes([("./", 0o755, None), ("./control", 0o644, control), ("./md5sums", 0o644, md5s),

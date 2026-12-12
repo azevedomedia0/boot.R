@@ -61,8 +61,10 @@ EFI_STATUS gfx_init(void) {
       if (nh < lh) lh = nh;
     } else {
       UINT32 w = gop->Mode->Info->HorizontalResolution, h = gop->Mode->Info->VerticalResolution;
+      /* Keep a usable mode the firmware already chose, including 3840x2160. Modes larger than
+       * 3840x2160, or a tiny fallback mode, pick the largest size that fits a 4K panel. */
       if (w >= 1366 && h >= 768 && w <= MAX_W && h <= MAX_H) goto chosen;
-      lw = 2560; lh = 1440;
+      lw = MAX_W; lh = MAX_H;
     }
 #endif
     for (i = 0; i < gop->Mode->MaxMode; i++) {
@@ -83,8 +85,10 @@ EFI_STATUS gfx_init(void) {
       }
 #else
       (void)pitch;
-      if (w > lw || h > lh) continue;
-      if ((UINT64)w * h > (UINT64)bw * bh) { bw = w; bh = h; best = i; }
+      if (w > lw || h > lh || w > MAX_W || h > MAX_H) continue;
+      /* Prefer a true 3840x2160 mode when the panel (or the 4K fallback) can show it. */
+      if (w == 3840 && h == 2160 && lw >= 3840 && lh >= 2160) { bw = w; bh = h; best = i; }
+      else if (!(bw == 3840 && bh == 2160) && (UINT64)w * h > (UINT64)bw * bh) { bw = w; bh = h; best = i; }
 #endif
     }
     /* If nothing fits, bw stays 0 and the firmware's current mode is kept. */
@@ -114,7 +118,7 @@ static const char *cur_art[CUR_H] = {
 static UINT32 cur_save[CUR_W * 3 * CUR_H * 3];
 static INTN cur_x, cur_y; static int cur_vis;
 
-INTN ui_scale(void) { return SH >= 2160 ? 25 : SH >= 1400 ? 20 : 10; }
+INTN ui_scale(void) { return (SH >= 2160 || SW >= 3840) ? 25 : SH >= 1400 ? 20 : 10; }
 
 /* The sprite sits at the pointer, nudged inward at the right and bottom edges so it never gets clipped away. */
 static void cur_rect(INTN *x, INTN *y, INTN *w, INTN *h) {
